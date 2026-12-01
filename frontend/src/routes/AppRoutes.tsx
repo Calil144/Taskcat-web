@@ -4,6 +4,7 @@ import Register from "../pages/Register";
 import Dashboard from "../pages/Dashboard";
 import Profile from "../pages/Profile";
 import Projects from "../pages/Projects";
+import ProjectWorkspace from "../pages/ProjectWorkspace";
 
 import MainLayout from "../components/layout/Mainlayout";
 import ProtectedRoute from "./ProtectedRoute";
@@ -20,6 +21,7 @@ export default function AppRoutes() {
           <Route element={<MainLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/projetos" element={<Projects />} />
+            <Route path="/projetos/:projectId" element={<ProjectWorkspace />} />
             <Route path="/perfil" element={<Profile />} />
           </Route>
         </Route>

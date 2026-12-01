@@ -1,106 +1,73 @@
 import { useEffect, useState } from "react";
 import type { Project, ArchivedProject } from "../types/project";
 import { getProjects, getArchivedProjects } from "../services/projectService";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../hooks/useToast";
 import "../styles/Dashboard.css";
+
 export default function Dashboard() {
-    const { session } = useAuth();
-    const token = session?.accessToken ?? "";
+  const { session } = useAuth();
+  const toast = useToast();
+  const token = session?.accessToken ?? "";
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [archivedProjects, setArchivedProjects] = useState<ArchivedProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState<"active" | "archived">("active");
 
-    const [projects, setProjects] = useState<Project[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [archivedProjects, setArchivedProjects] = useState<ArchivedProject[]>([]);
-
-    
-    useEffect(() => {
-    async function carregarProjetos() {
-        if (!token) {
-            setLoading(false);
-            setError("Sessão expirada. Entre novamente.");
-            return;
-        }
-        try {
-        setLoading(true);
-        setError("");
-
-        const [data, archivedData] = await Promise.all([
-            getProjects(token),
-            getArchivedProjects(token),
-        ])
-
-        setProjects(data);
-        setArchivedProjects(archivedData);
-
-        } catch (error) {
-        console.error(error);
-        setError(
-            error instanceof Error
-                ? error.message
-                : "Não foi possível carregar os projetos."
-        );
-        } finally {
-        setLoading(false);
-        }
+  useEffect(() => {
+    async function loadProjects() {
+      if (!token) {
+        const message = "Sessão expirada. Entre novamente.";
+        setLoading(false); setError(message); toast.error(message); return;
+      }
+      try {
+        setLoading(true); setError("");
+        const [active, archived] = await Promise.all([getProjects(token), getArchivedProjects(token)]);
+        setProjects(active); setArchivedProjects(archived);
+      } catch (loadError) {
+        const message = loadError instanceof Error ? loadError.message : "Não foi possível carregar os projetos.";
+        setError(message); toast.error(message);
+      } finally { setLoading(false); }
     }
+    void loadProjects();
+  }, [token, toast]);
 
-  carregarProjetos();
-    }, [token]);
+  const activeCount = projects.length;
+  const archivedCount = archivedProjects.length;
+  const totalCount = activeCount + archivedCount;
+  const visibleProjects = activeTab === "active" ? projects : archivedProjects;
 
-    const activeCount = projects.length;
-    const archivedCount = archivedProjects.length;
-    const totalCount = activeCount + archivedCount;
+  function handleTabKeys(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const target = event.currentTarget.querySelector<HTMLButtonElement>(event.key === "Home" || event.key === "End" ? (event.key === "Home" ? "[data-tab='active']" : "[data-tab='archived']") : event.key === "ArrowLeft" ? "[data-tab='active']" : "[data-tab='archived']");
+    if (target) { setActiveTab(target.dataset.tab as "active" | "archived"); target.focus(); }
+  }
 
-
-  return (
-    <div className="dashboard">
-      <h1>Dashboard</h1>
-      <p className="dashboard-subtitle">
-        Visão geral dos seus projetos
-      </p>
-
-      <section className="dashboard-summary">
-        <div className="summary-card">
-          <h3>Total de projetos</h3>
-          <p>{loading || error ? "-" : totalCount}</p>
-        </div>
-
-        <div className="summary-card">
-          <h3>Projetos ativos</h3>
-          <p>{loading || error ? "-" : activeCount}</p>
-        </div>
-
-        <div className="summary-card">
-          <h3>Projetos arquivados</h3>
-          <p>{loading || error ? "-" : archivedCount}</p>
-        </div>
-      </section>
-
-      <section className="projects-section">
-        <h2>Meus projetos</h2>
-
-        
-        <div className="projects-list">
-        {loading ? (
-            <p>Carregando projetos...</p>
-        ) : error ? (
-            <p role="alert">{error}</p>
-        ) : projects.length === 0 ? (
-            <p>Você ainda não possui projetos.</p>
-        ) : (
-            projects.map((project) => (
-            <div className="project-card" key={project.id}>
-                <h3>{project.name}</h3>
-                <p>
-                Criado em:{" "}
-                {new Date(project.createdAt).toLocaleDateString("pt-BR")}
-                </p>
-            </div>
-            ))
-        )}
-        </div>
-
-      </section>
-    </div>
-  );
+  return <div className="dashboard">
+    <h1>Dashboard</h1>
+    <p className="dashboard-subtitle">Visão geral dos seus projetos</p>
+    <section className="dashboard-summary">
+      <div className="summary-card"><h3>Total de projetos</h3><p>{loading || error ? "-" : totalCount}</p></div>
+      <div className="summary-card"><h3>Projetos ativos</h3><p>{loading || error ? "-" : activeCount}</p></div>
+      <div className="summary-card"><h3>Projetos arquivados</h3><p>{loading || error ? "-" : archivedCount}</p></div>
+    </section>
+    <section className="projects-section">
+      <h2>Meus projetos</h2>
+      <div className="project-tabs" role="tablist" aria-label="Projetos" onKeyDown={handleTabKeys}>
+        <button type="button" id="active-projects-tab" data-tab="active" aria-controls="dashboard-project-panel" role="tab" aria-selected={activeTab === "active"} tabIndex={activeTab === "active" ? 0 : -1} className={activeTab === "active" ? "active" : ""} onClick={() => setActiveTab("active")}>Projetos ativos</button>
+        <button type="button" id="archived-projects-tab" data-tab="archived" aria-controls="dashboard-project-panel" role="tab" aria-selected={activeTab === "archived"} tabIndex={activeTab === "archived" ? 0 : -1} className={activeTab === "archived" ? "active" : ""} onClick={() => setActiveTab("archived")}>Projetos arquivados</button>
+      </div>
+      {error && <p className="dashboard-error" role="alert">{error}</p>}
+      <div id="dashboard-project-panel" className="projects-list" role="tabpanel" aria-labelledby={activeTab === "active" ? "active-projects-tab" : "archived-projects-tab"}>
+        {loading ? <p>Carregando projetos...</p> : error ? null : visibleProjects.length === 0 ? (
+          <p>{activeTab === "active" ? "Você ainda não possui projetos ativos." : "Você não possui projetos arquivados."}</p>
+        ) : visibleProjects.map(project => <div className="project-card" key={project.id}>
+          <h3>{project.name}</h3>
+          <p>{activeTab === "active" ? "Criado em: " : "Arquivado em: "}{new Date(activeTab === "active" ? (project as Project).createdAt : (project as ArchivedProject).archivedAt).toLocaleDateString("pt-BR")}</p>
+        </div>)}
+      </div>
+    </section>
+  </div>;
 }

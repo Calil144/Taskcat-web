@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import "../styles/Auth.css";
 import { createUser } from "../services/userService";
+import { useToast } from "../hooks/useToast";
 
 export default function Register() {
   const [username, setUsername] = useState("");
@@ -10,6 +11,7 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [createdUserId, setCreatedUserId] = useState("");
+  const toast = useToast();
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,14 +51,10 @@ export default function Register() {
       });
 
       setCreatedUserId(createdUser?.id ?? "");
-      alert("Usuário cadastrado com sucesso!");
+      toast.success("Usuário cadastrado com sucesso!");
     } catch (error) {
       console.error(error);
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível cadastrar o usuário.",
-      );
+      toast.error(error instanceof Error ? error.message : "Não foi possível cadastrar o usuário.");
     }
 
   }

@@ -53,6 +53,13 @@
   margin-bottom: 20px;
 }
 
+.project-tabs { display: flex; gap: 8px; margin: 0 0 18px; border-bottom: 1px solid #e2e8f0; }
+.project-tabs button { border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; background: transparent; color: #475569; font: inherit; font-weight: 600; cursor: pointer; }
+.project-tabs button:hover { color: #1d4ed8; }
+.project-tabs button.active { border-bottom-color: #2563eb; color: #1d4ed8; }
+.project-tabs button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.dashboard-error { border-radius: 6px; padding: 12px; background: #fee2e2; color: #991b1b; }
+
 .projects-list {
   display: flex;
   flex-direction: column;
@@ -80,3 +87,5 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 480px) { .project-tabs button { flex: 1; padding-inline: 6px; font-size: .9rem; } }
