@@ -1,5 +1,5 @@
 import type { Board, TaskGroup } from "../types/kanban";
-import type { CreateTaskInput, TaskRecord } from "../types/task";
+import type { CreateTaskInput, TaskRecord, UpdateTaskInput } from "../types/task";
 import { requestApi } from "./apiClient";
 
 function authorizationHeaders(token: string): HeadersInit {
@@ -128,6 +128,18 @@ export function archiveTask(token: string, taskId: string): Promise<void> {
     `/api/v1/tasks/${taskId}/archive`,
     { method: "PATCH", headers: authorizationHeaders(token) },
     "Não foi possível arquivar o card.",
+  );
+}
+
+export function updateTask(token: string, taskId: string, input: UpdateTaskInput): Promise<TaskRecord> {
+  return requestApi<TaskRecord>(
+    `/api/v1/tasks/${taskId}`,
+    {
+      method: "PUT",
+      headers: { ...authorizationHeaders(token), "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    "Não foi possível editar o card.",
   );
 }
 

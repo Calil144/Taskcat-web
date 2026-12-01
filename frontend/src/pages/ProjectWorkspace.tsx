@@ -120,7 +120,7 @@ export default function ProjectWorkspace() {
             : boards.length === 0 ? <div className="workspace-empty"><p>Este projeto ainda não possui quadro associado.</p><span>Um quadro é necessário para organizar as colunas.</span>{canManageMembers && <button type="button" onClick={() => void createMissingBoard()} disabled={boardSaving}>{boardSaving ? "Criando quadro..." : "Criar quadro principal"}</button>}</div>
               : <div className="workspace-board-list">{boards.map(board => <section className="workspace-board" key={board.id} aria-labelledby={`board-${board.id}-title`}>
                 <header className="workspace-board-header"><h3 id={`board-${board.id}-title`}>{board.name}</h3></header>
-                <TaskGroupsPanel boardId={board.id} canManage={canManageMembers} />
+                <TaskGroupsPanel boardId={board.id} canManage={canManageMembers} members={members} />
               </section>)}</div>}
       </section>
       <section className="workspace-members" aria-labelledby="workspace-members-title"><h2 id="workspace-members-title">Membros do projeto</h2>{membersLoading ? <p role="status">Carregando membros...</p> : membersError ? <p className="workspace-error" role="alert">{membersError}</p> : members.length === 0 ? <p>Nenhum membro encontrado.</p> : <ul>{members.map(member => <li key={member.userId}><span>{member.username} ({member.email})</span><strong>{member.role}</strong></li>)}</ul>}</section>

@@ -1,4 +1,4 @@
-import type { TaskRecord } from "../types/task";
+import type { TaskRecord, UpdateTaskInput } from "../types/task";
 
 const STORAGE_KEY = "taskcat.task-movements.v1";
 
@@ -114,5 +114,15 @@ export function clearLocalTaskMovement(taskId: string) {
   for (const [taskGroupId, order] of Object.entries(state.orders)) {
     state.orders[taskGroupId] = order.filter(id => id !== taskId);
   }
+  writeState(state);
+}
+
+// Moved cards keep a local snapshot; editing must refresh it without changing their column or order.
+export function updateLocalTaskDetails(taskId: string, details: UpdateTaskInput) {
+  const state = readState();
+  const movement = state.movements[taskId];
+  if (!movement) return;
+
+  movement.task = { ...movement.task, ...details };
   writeState(state);
 }
