@@ -34,6 +34,10 @@
   line-height: 1.4;
 }
 
+.kanban-task-card__open { display: block; width: 100%; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.kanban-task-card__open:hover { color: #2563eb; }
+.kanban-task-card__open:focus-visible { border-radius: 3px; outline: 2px solid #2563eb; outline-offset: 3px; }
+
 .kanban-task-card__description {
   display: -webkit-box;
   overflow: hidden;

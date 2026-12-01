@@ -11,6 +11,7 @@ import { archiveTaskGroup, createTaskGroup, deleteTaskGroup, getBoardTaskGroups,
 import { moveTaskLocally, reorderTaskLocally } from "../../services/taskMovementService";
 import type { TaskGroup } from "../../types/kanban";
 import type { TaskRecord } from "../../types/task";
+import type { ProjectMember } from "../../types/project";
 import TaskCardsPanel from "./TaskCardsPanel";
 import SortableTaskGroup from "./SortableTaskGroup";
 
@@ -19,7 +20,7 @@ interface PendingAction {
   group: TaskGroup;
 }
 
-export default function TaskGroupsPanel({ boardId, canManage }: { boardId: string; canManage: boolean }) {
+export default function TaskGroupsPanel({ boardId, canManage, members }: { boardId: string; canManage: boolean; members: ProjectMember[] }) {
   const { session } = useAuth();
   const toast = useToast();
   const token = session?.accessToken ?? "";
@@ -205,6 +206,7 @@ export default function TaskGroupsPanel({ boardId, canManage }: { boardId: strin
                 taskGroupId={group.id}
                 token={token}
                 active={!group.isArchived}
+                members={members}
                 groups={groups.filter(item => !item.isArchived)}
                 onMoved={() => setMovementRevision(revision => revision + 1)}
               />

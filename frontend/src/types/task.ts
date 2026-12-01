@@ -31,3 +31,5 @@ export interface CreateTaskInput {
   assigneeId: string | null;
   dueDate: string | null;
 }
+
+export type UpdateTaskInput = Pick<CreateTaskInput, "title" | "description" | "priority" | "assigneeId" | "dueDate">;

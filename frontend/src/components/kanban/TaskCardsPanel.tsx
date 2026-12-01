@@ -1,17 +1,19 @@
 /* dnd-kit exposes its droppable and sortable callback refs through hook results. */
 /* eslint-disable react-hooks/refs */
 import { useEffect, useState, type FormEvent } from "react";
-import { Archive, ArchiveRestore, MoveDown, MoveRight, MoveUp, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Eye, MoveDown, MoveRight, MoveUp, Plus, Trash2 } from "lucide-react";
 import { useDroppable } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { archiveTask, createTask, deleteTask, getTaskGroupTasks, restoreTask } from "../../services/kanbanService";
 import type { TaskCardData, TaskPriority, TaskRecord } from "../../types/task";
 import type { TaskGroup } from "../../types/kanban";
-import { applyLocalTaskMovements, clearLocalTaskMovement, moveTaskLocally, reorderTaskLocally, saveLocalTaskOrder } from "../../services/taskMovementService";
+import type { ProjectMember } from "../../types/project";
+import { applyLocalTaskMovements, clearLocalTaskMovement, moveTaskLocally, reorderTaskLocally, saveLocalTaskOrder, updateLocalTaskDetails } from "../../services/taskMovementService";
 import { useToast } from "../../hooks/useToast";
 import IconButton from "../ui/IconButton";
 import Modal from "../ui/Modal";
 import TaskCard, { type TaskCardMenuAction } from "./TaskCard";
+import TaskDetailsModal from "./TaskDetailsModal";
 
 function toCard(task: TaskRecord): TaskCardData {
   return {
@@ -29,10 +31,11 @@ interface TaskCardsPanelProps {
   token: string;
   active: boolean;
   groups: TaskGroup[];
+  members: ProjectMember[];
   onMoved: () => void;
 }
 
-export default function TaskCardsPanel({ taskGroupId, token, active, groups, onMoved }: TaskCardsPanelProps) {
+export default function TaskCardsPanel({ taskGroupId, token, active, groups, members, onMoved }: TaskCardsPanelProps) {
   const toast = useToast();
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,6 +50,7 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, onM
   const [view, setView] = useState<"active" | "archived">("active");
   const [pendingAction, setPendingAction] = useState<{ action: "archive" | "restore" | "delete"; task: TaskCardData } | null>(null);
   const [actionSaving, setActionSaving] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<TaskRecord | null>(null);
   const taskGroupDrop = useDroppable({
     id: `task-group:${taskGroupId}`,
     type: "task-group",
@@ -172,7 +176,7 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, onM
   }
 
   function actionsFor(task: TaskRecord): TaskCardMenuAction[] {
-    const actions = view === "active"
+    const actions: TaskCardMenuAction[] = view === "active"
       ? [
         { label: "Arquivar", icon: Archive, onClick: () => setPendingAction({ action: "archive", task: toCard(task) }) },
         { label: "Deletar", icon: Trash2, destructive: true, onClick: () => setPendingAction({ action: "delete", task: toCard(task) }) },
@@ -181,6 +185,7 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, onM
         { label: "Restaurar", icon: ArchiveRestore, onClick: () => setPendingAction({ action: "restore", task: toCard(task) }) },
         { label: "Deletar", icon: Trash2, destructive: true, onClick: () => setPendingAction({ action: "delete", task: toCard(task) }) },
       ];
+    actions.unshift({ label: "Ver detalhes", icon: Eye, onClick: () => setSelectedTask(task) });
     if (active && view === "active") {
       actions.push(
         { label: "Mover para o início da coluna", icon: MoveUp, onClick: () => moveTask(task, taskGroupId, 0) },
@@ -193,6 +198,25 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, onM
       );
     }
     return actions;
+  }
+
+  function handleTaskUpdated(updated: TaskRecord) {
+    // The API retains the original column while movement is stored locally.
+    const currentTask = tasks.find(task => task.id === updated.id);
+    const nextTask = { ...updated, taskGroupId, position: currentTask?.position ?? updated.position };
+    setTasks(current => current.map(task => task.id === updated.id ? nextTask : task));
+    setSelectedTask(nextTask);
+    try {
+      updateLocalTaskDetails(updated.id, {
+        title: updated.title,
+        description: updated.description,
+        priority: updated.priority,
+        assigneeId: updated.assigneeId,
+        dueDate: updated.dueDate,
+      });
+    } catch {
+      toast.error("O card foi salvo no servidor, mas não foi possível atualizar sua cópia de movimentação neste navegador.");
+    }
   }
 
   return <div ref={taskGroupDrop.ref} className={`task-cards-panel${taskGroupDrop.isDropTarget ? " task-cards-panel--drop-target" : ""}`}>
@@ -210,7 +234,17 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, onM
             index={index}
             canSort={active && view === "active"}
             actions={actionsFor(task)}
+            onOpen={() => setSelectedTask(task)}
           />)}</div>}
+
+    {selectedTask && <TaskDetailsModal
+      key={selectedTask.id}
+      task={selectedTask}
+      token={token}
+      members={members}
+      onClose={() => setSelectedTask(null)}
+      onUpdated={handleTaskUpdated}
+    />}
 
     <Modal open={formOpen} onClose={() => { if (!saving) setFormOpen(false); }} title="Novo card">
       <form className="task-form" onSubmit={event => void submitTask(event)}>
@@ -257,11 +291,12 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, onM
   </div>;
 }
 
-function SortableTaskCard({ task, index, canSort, actions }: {
+function SortableTaskCard({ task, index, canSort, actions, onOpen }: {
   task: TaskRecord;
   index: number;
   canSort: boolean;
   actions: TaskCardMenuAction[];
+  onOpen: () => void;
 }) {
   const sortable = useSortable({
     id: `task:${task.id}`,
@@ -276,6 +311,7 @@ function SortableTaskCard({ task, index, canSort, actions }: {
   return <TaskCard
     task={toCard(task)}
     actions={actions}
+    onOpen={onOpen}
     canSort={canSort}
     sortableRef={sortable.ref}
     sortableHandleRef={canSort ? sortable.handleRef : undefined}

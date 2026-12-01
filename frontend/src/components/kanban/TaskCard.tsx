@@ -16,6 +16,7 @@ export interface TaskCardMenuAction {
 interface TaskCardProps {
   task: TaskCardData;
   actions: TaskCardMenuAction[];
+  onOpen: () => void;
   sortableRef?: (element: Element | null) => void;
   sortableHandleRef?: (element: Element | null) => void;
   canSort?: boolean;
@@ -38,7 +39,7 @@ function formatDueDate(value: string): string {
   }).format(date);
 }
 
-export default function TaskCard({ task, actions, sortableRef, sortableHandleRef, canSort, isDragging }: TaskCardProps) {
+export default function TaskCard({ task, actions, onOpen, sortableRef, sortableHandleRef, canSort, isDragging }: TaskCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <article
@@ -50,7 +51,7 @@ export default function TaskCard({ task, actions, sortableRef, sortableHandleRef
         {canSort && <button ref={sortableHandleRef} type="button" className="task-card-drag-handle" aria-label={`Mover card ${task.title}`} title="Arraste para reordenar ou mover">
           <GripVertical size={16} aria-hidden="true" />
         </button>}
-        <h3 id={`task-${task.id}-title`}>{task.title}</h3>
+        <h3 id={`task-${task.id}-title`}><button type="button" className="kanban-task-card__open" onClick={onOpen} aria-label={`Ver detalhes de ${task.title}`}>{task.title}</button></h3>
         <div className="task-card-menu" onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false);
         }}>
