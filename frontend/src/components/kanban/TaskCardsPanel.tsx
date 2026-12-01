@@ -1,14 +1,12 @@
 /* dnd-kit exposes its droppable and sortable callback refs through hook results. */
 /* eslint-disable react-hooks/refs */
 import { useEffect, useState, type FormEvent } from "react";
-import { Archive, ArchiveRestore, Eye, MoveDown, MoveRight, MoveUp, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Eye, Plus, Trash2 } from "lucide-react";
 import { useDroppable } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { archiveTask, createTask, deleteTask, getTaskGroupTasks, restoreTask } from "../../services/kanbanService";
 import type { TaskCardData, TaskPriority, TaskRecord } from "../../types/task";
-import type { TaskGroup } from "../../types/kanban";
 import type { ProjectMember } from "../../types/project";
-import { applyLocalTaskMovements, clearLocalTaskMovement, moveTaskLocally, reorderTaskLocally, saveLocalTaskOrder, updateLocalTaskDetails } from "../../services/taskMovementService";
 import { useToast } from "../../hooks/useToast";
 import IconButton from "../ui/IconButton";
 import Modal from "../ui/Modal";
@@ -30,12 +28,10 @@ interface TaskCardsPanelProps {
   taskGroupId: string;
   token: string;
   active: boolean;
-  groups: TaskGroup[];
   members: ProjectMember[];
-  onMoved: () => void;
 }
 
-export default function TaskCardsPanel({ taskGroupId, token, active, groups, members, onMoved }: TaskCardsPanelProps) {
+export default function TaskCardsPanel({ taskGroupId, token, active, members }: TaskCardsPanelProps) {
   const toast = useToast();
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,9 +70,7 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, mem
       try {
         const result = await getTaskGroupTasks(token, taskGroupId, view === "archived");
         if (!cancelled) {
-          const withLocalMoves = applyLocalTaskMovements(taskGroupId, result);
-          saveLocalTaskOrder(taskGroupId, withLocalMoves);
-          setTasks(withLocalMoves);
+          setTasks(result);
         }
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : "Não foi possível carregar os cards.";
@@ -113,9 +107,7 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, mem
         assigneeId: assigneeId.trim() || null,
         dueDate: dueDate || null,
       });
-      const nextTasks = [...tasks, created];
-      saveLocalTaskOrder(taskGroupId, nextTasks);
-      setTasks(nextTasks);
+      setTasks(current => [...current, created].sort((left, right) => left.position - right.position));
       setFormOpen(false);
       resetForm();
       toast.success("Card criado com sucesso.");
@@ -140,38 +132,13 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, mem
         await deleteTask(token, pendingAction.task.id);
         toast.success("Card excluído permanentemente.");
       }
-      try {
-        clearLocalTaskMovement(pendingAction.task.id);
-      } catch {
-        toast.error("A ação foi concluída, mas não foi possível limpar a movimentação local do card.");
-      }
       const nextTasks = tasks.filter(task => task.id !== pendingAction.task.id);
-      saveLocalTaskOrder(taskGroupId, nextTasks);
       setTasks(nextTasks);
       setPendingAction(null);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Não foi possível concluir a ação no card.");
     } finally {
       setActionSaving(false);
-    }
-  }
-
-  function moveTask(task: TaskRecord, targetTaskGroupId: string, targetIndex?: number) {
-    try {
-      if (targetTaskGroupId === taskGroupId) {
-        const withoutTask = tasks.filter(item => item.id !== task.id);
-        const position = targetIndex === undefined ? withoutTask.length : Math.max(0, Math.min(targetIndex, withoutTask.length));
-        withoutTask.splice(position, 0, task);
-        reorderTaskLocally(task, position);
-        setTasks(withoutTask);
-      } else {
-        moveTaskLocally(task, targetTaskGroupId, targetIndex);
-        setTasks(current => current.filter(item => item.id !== task.id));
-      }
-      onMoved();
-      toast.success("Card movido com sucesso. A movimentação está salva neste navegador.");
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível mover o card neste navegador.");
     }
   }
 
@@ -186,37 +153,12 @@ export default function TaskCardsPanel({ taskGroupId, token, active, groups, mem
         { label: "Deletar", icon: Trash2, destructive: true, onClick: () => setPendingAction({ action: "delete", task: toCard(task) }) },
       ];
     actions.unshift({ label: "Ver detalhes", icon: Eye, onClick: () => setSelectedTask(task) });
-    if (active && view === "active") {
-      actions.push(
-        { label: "Mover para o início da coluna", icon: MoveUp, onClick: () => moveTask(task, taskGroupId, 0) },
-        { label: "Mover para o fim da coluna", icon: MoveDown, onClick: () => moveTask(task, taskGroupId, tasks.length - 1) },
-        ...groups.filter(group => !group.isArchived && group.id !== taskGroupId).map(group => ({
-        label: `Mover para ${group.name}`,
-        icon: MoveRight,
-        onClick: () => moveTask(task, group.id),
-        })),
-      );
-    }
     return actions;
   }
 
   function handleTaskUpdated(updated: TaskRecord) {
-    // The API retains the original column while movement is stored locally.
-    const currentTask = tasks.find(task => task.id === updated.id);
-    const nextTask = { ...updated, taskGroupId, position: currentTask?.position ?? updated.position };
-    setTasks(current => current.map(task => task.id === updated.id ? nextTask : task));
-    setSelectedTask(nextTask);
-    try {
-      updateLocalTaskDetails(updated.id, {
-        title: updated.title,
-        description: updated.description,
-        priority: updated.priority,
-        assigneeId: updated.assigneeId,
-        dueDate: updated.dueDate,
-      });
-    } catch {
-      toast.error("O card foi salvo no servidor, mas não foi possível atualizar sua cópia de movimentação neste navegador.");
-    }
+    setTasks(current => current.map(task => task.id === updated.id ? updated : task));
+    setSelectedTask(updated);
   }
 
   return <div ref={taskGroupDrop.ref} className={`task-cards-panel${taskGroupDrop.isDropTarget ? " task-cards-panel--drop-target" : ""}`}>
@@ -303,7 +245,7 @@ function SortableTaskCard({ task, index, canSort, actions, onOpen }: {
     index,
     type: "task",
     accept: "task",
-    group: "task-cards",
+    group: task.taskGroupId,
     disabled: !canSort,
     data: { task, taskGroupId: task.taskGroupId },
   });

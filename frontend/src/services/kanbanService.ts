@@ -143,6 +143,30 @@ export function updateTask(token: string, taskId: string, input: UpdateTaskInput
   );
 }
 
+export function moveTaskPosition(token: string, taskId: string, newPosition: number): Promise<TaskRecord> {
+  return requestApi<TaskRecord>(
+    `/api/v1/tasks/${taskId}/move`,
+    {
+      method: "PATCH",
+      headers: { ...authorizationHeaders(token), "Content-Type": "application/json" },
+      body: JSON.stringify({ newPosition }),
+    },
+    "Não foi possível reordenar o card.",
+  );
+}
+
+export function moveTaskToTaskGroup(token: string, taskId: string, taskGroupId: string): Promise<TaskRecord> {
+  return requestApi<TaskRecord>(
+    `/api/v1/tasks/${taskId}/task-group`,
+    {
+      method: "PATCH",
+      headers: { ...authorizationHeaders(token), "Content-Type": "application/json" },
+      body: JSON.stringify({ taskGroupId }),
+    },
+    "Não foi possível mover o card para outra coluna.",
+  );
+}
+
 export function restoreTask(token: string, taskId: string): Promise<void> {
   return requestApi<void>(
     `/api/v1/tasks/${taskId}/restore`,

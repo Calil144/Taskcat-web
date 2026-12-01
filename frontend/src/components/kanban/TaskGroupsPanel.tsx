@@ -7,8 +7,7 @@ import IconButton from "../ui/IconButton";
 import Modal from "../ui/Modal";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../hooks/useToast";
-import { archiveTaskGroup, createTaskGroup, deleteTaskGroup, getBoardTaskGroups, moveTaskGroup, renameTaskGroup, restoreTaskGroup } from "../../services/kanbanService";
-import { moveTaskLocally, reorderTaskLocally } from "../../services/taskMovementService";
+import { archiveTaskGroup, createTaskGroup, deleteTaskGroup, getBoardTaskGroups, moveTaskGroup, moveTaskPosition, moveTaskToTaskGroup, renameTaskGroup, restoreTaskGroup } from "../../services/kanbanService";
 import type { TaskGroup } from "../../types/kanban";
 import type { TaskRecord } from "../../types/task";
 import type { ProjectMember } from "../../types/project";
@@ -179,12 +178,19 @@ export default function TaskGroupsPanel({ boardId, canManage, members }: { board
       ? target.index
       : Number(target.data.taskCount ?? 0);
     try {
-      if (task.taskGroupId === targetTaskGroupId) reorderTaskLocally(task, targetIndex);
-      else moveTaskLocally(task, targetTaskGroupId, targetIndex);
+      if (task.taskGroupId === targetTaskGroupId) {
+        await moveTaskPosition(token, task.id, targetIndex);
+      } else {
+        await moveTaskToTaskGroup(token, task.id, targetTaskGroupId);
+        await moveTaskPosition(token, task.id, targetIndex);
+      }
       setMovementRevision(revision => revision + 1);
-      toast.success("Card reordenado com sucesso.");
+      toast.success(task.taskGroupId === targetTaskGroupId
+        ? "Card reordenado com sucesso."
+        : "Card movido para outra coluna com sucesso.");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível salvar a movimentação do card.");
+      setMovementRevision(revision => revision + 1);
+      toast.error(cause instanceof Error ? cause.message : "Não foi possível mover o card no servidor.");
     }
   }
 
@@ -207,8 +213,6 @@ export default function TaskGroupsPanel({ boardId, canManage, members }: { board
                 token={token}
                 active={!group.isArchived}
                 members={members}
-                groups={groups.filter(item => !item.isArchived)}
-                onMoved={() => setMovementRevision(revision => revision + 1)}
               />
               {canManage && <div className="task-group-menu" onBlur={event => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenMenuGroupId(null);
