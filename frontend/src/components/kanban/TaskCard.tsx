@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { CalendarDays, Ellipsis, Flag, UserRound } from "lucide-react";
+import { CalendarDays, Ellipsis, Flag, GripVertical, UserRound } from "lucide-react";
 import type { TaskCardData } from "../../types/task";
 import IconButton from "../ui/IconButton";
 import "./TaskCard.css";
@@ -16,6 +16,10 @@ export interface TaskCardMenuAction {
 interface TaskCardProps {
   task: TaskCardData;
   actions: TaskCardMenuAction[];
+  sortableRef?: (element: Element | null) => void;
+  sortableHandleRef?: (element: Element | null) => void;
+  canSort?: boolean;
+  isDragging?: boolean;
 }
 
 const priorityLabels = {
@@ -34,11 +38,18 @@ function formatDueDate(value: string): string {
   }).format(date);
 }
 
-export default function TaskCard({ task, actions }: TaskCardProps) {
+export default function TaskCard({ task, actions, sortableRef, sortableHandleRef, canSort, isDragging }: TaskCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <article className="kanban-task-card" aria-labelledby={`task-${task.id}-title`}>
+    <article
+      ref={sortableRef}
+      className={`kanban-task-card${isDragging ? " kanban-task-card--dragging" : ""}`}
+      aria-labelledby={`task-${task.id}-title`}
+    >
       <header className="kanban-task-card__header">
+        {canSort && <button ref={sortableHandleRef} type="button" className="task-card-drag-handle" aria-label={`Mover card ${task.title}`} title="Arraste para reordenar ou mover">
+          <GripVertical size={16} aria-hidden="true" />
+        </button>}
         <h3 id={`task-${task.id}-title`}>{task.title}</h3>
         <div className="task-card-menu" onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false);
