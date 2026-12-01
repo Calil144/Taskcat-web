@@ -7,6 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../hooks/useToast";
 import { archiveTaskGroup, createTaskGroup, deleteTaskGroup, getBoardTaskGroups, renameTaskGroup, restoreTaskGroup } from "../../services/kanbanService";
 import type { TaskGroup } from "../../types/kanban";
+import TaskCardsPanel from "./TaskCardsPanel";
 
 interface PendingAction {
   action: TaskGroupAction;
@@ -139,6 +140,7 @@ export default function TaskGroupsPanel({ boardId, canManage }: { boardId: strin
           : groups.length === 0 ? <div className="workspace-empty task-groups-empty"><p>{view === "active" ? "Nenhuma coluna ativa neste quadro." : "Nenhuma coluna arquivada neste quadro."}</p></div>
             : <ol className="workspace-task-groups">{groups.map(group => <li key={group.id}>
               <span className="workspace-task-group-name">{group.name}</span>
+              <TaskCardsPanel taskGroupId={group.id} token={token} active={!group.isArchived} />
               {canManage && <div className="task-group-menu" onBlur={event => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenMenuGroupId(null);
               }}>

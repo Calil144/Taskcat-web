@@ -1,4 +1,5 @@
 import type { Board, TaskGroup } from "../types/kanban";
+import type { CreateTaskInput, TaskRecord } from "../types/task";
 import { requestApi } from "./apiClient";
 
 function authorizationHeaders(token: string): HeadersInit {
@@ -87,5 +88,49 @@ export function deleteTaskGroup(token: string, taskGroupId: string): Promise<voi
     `/api/v1/task-groups/${taskGroupId}`,
     { method: "DELETE", headers: authorizationHeaders(token) },
     "Não foi possível excluir a coluna.",
+  );
+}
+
+export function getTaskGroupTasks(token: string, taskGroupId: string, archived = false): Promise<TaskRecord[]> {
+  return requestApi<TaskRecord[]>(
+    `/api/v1/tasks?taskGroupId=${encodeURIComponent(taskGroupId)}&archived=${archived}`,
+    { headers: authorizationHeaders(token) },
+    "Não foi possível carregar os cards da coluna.",
+  );
+}
+
+export function createTask(token: string, input: CreateTaskInput): Promise<TaskRecord> {
+  return requestApi<TaskRecord>(
+    "/api/v1/tasks",
+    {
+      method: "POST",
+      headers: { ...authorizationHeaders(token), "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    "Não foi possível criar o card.",
+  );
+}
+
+export function archiveTask(token: string, taskId: string): Promise<void> {
+  return requestApi<void>(
+    `/api/v1/tasks/${taskId}/archive`,
+    { method: "PATCH", headers: authorizationHeaders(token) },
+    "Não foi possível arquivar o card.",
+  );
+}
+
+export function restoreTask(token: string, taskId: string): Promise<void> {
+  return requestApi<void>(
+    `/api/v1/tasks/${taskId}/restore`,
+    { method: "PATCH", headers: authorizationHeaders(token) },
+    "Não foi possível restaurar o card.",
+  );
+}
+
+export function deleteTask(token: string, taskId: string): Promise<void> {
+  return requestApi<void>(
+    `/api/v1/tasks/${taskId}`,
+    { method: "DELETE", headers: authorizationHeaders(token) },
+    "Não foi possível excluir o card.",
   );
 }
