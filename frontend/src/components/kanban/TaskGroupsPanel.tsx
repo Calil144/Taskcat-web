@@ -1,13 +1,18 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Archive, ArchiveRestore, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
+import { isSortable } from "@dnd-kit/react/sortable";
 import ConfirmTaskGroupActionModal, { type TaskGroupAction } from "./ConfirmTaskGroupActionModal";
 import IconButton from "../ui/IconButton";
 import Modal from "../ui/Modal";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../hooks/useToast";
-import { archiveTaskGroup, createTaskGroup, deleteTaskGroup, getBoardTaskGroups, renameTaskGroup, restoreTaskGroup } from "../../services/kanbanService";
+import { archiveTaskGroup, createTaskGroup, deleteTaskGroup, getBoardTaskGroups, moveTaskGroup, renameTaskGroup, restoreTaskGroup } from "../../services/kanbanService";
+import { moveTaskLocally, reorderTaskLocally } from "../../services/taskMovementService";
 import type { TaskGroup } from "../../types/kanban";
+import type { TaskRecord } from "../../types/task";
 import TaskCardsPanel from "./TaskCardsPanel";
+import SortableTaskGroup from "./SortableTaskGroup";
 
 interface PendingAction {
   action: TaskGroupAction;
@@ -28,6 +33,7 @@ export default function TaskGroupsPanel({ boardId, canManage }: { boardId: strin
   const [columnForm, setColumnForm] = useState<{ group: TaskGroup | null } | null>(null);
   const [columnName, setColumnName] = useState("");
   const [columnSaving, setColumnSaving] = useState(false);
+  const [movementRevision, setMovementRevision] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,6 +133,60 @@ export default function TaskGroupsPanel({ boardId, canManage }: { boardId: strin
     }
   }
 
+  async function handleDragEnd(event: DragEndEvent) {
+    const { source, target } = event.operation;
+    if (event.canceled || !source || !target) return;
+
+    if (source.type === "column" && isSortable(target) && target.type === "column") {
+      if (!token) return;
+      const groupId = String(source.data.taskGroupId ?? "");
+      const nextPosition = target.index;
+      const currentIndex = groups.findIndex(group => group.id === groupId);
+      const destinationGroup = groups[nextPosition];
+      if (!groupId || currentIndex < 0 || !destinationGroup || currentIndex === nextPosition) return;
+
+      try {
+        await moveTaskGroup(token, groupId, boardId, destinationGroup.position);
+        try {
+          setGroups(await getBoardTaskGroups(token, boardId, false));
+        } catch {
+          setGroups(current => {
+            const ordered = [...current];
+            const [moved] = ordered.splice(currentIndex, 1);
+            ordered.splice(nextPosition, 0, moved);
+            return ordered;
+          });
+        }
+        toast.success("Coluna reordenada com sucesso.");
+      } catch (cause) {
+        try {
+          setGroups(await getBoardTaskGroups(token, boardId, false));
+        } catch {
+          // Keep the current order when the recovery request also fails.
+        }
+        toast.error(cause instanceof Error ? cause.message : "Não foi possível reordenar as colunas.");
+      }
+      return;
+    }
+
+    if (source.type !== "task") return;
+    const task = source.data.task as TaskRecord | undefined;
+    const targetTaskGroupId = String(target.data.taskGroupId ?? "");
+    if (!task?.id || !task.taskGroupId || !targetTaskGroupId) return;
+
+    const targetIndex = isSortable(target)
+      ? target.index
+      : Number(target.data.taskCount ?? 0);
+    try {
+      if (task.taskGroupId === targetTaskGroupId) reorderTaskLocally(task, targetIndex);
+      else moveTaskLocally(task, targetTaskGroupId, targetIndex);
+      setMovementRevision(revision => revision + 1);
+      toast.success("Card reordenado com sucesso.");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Não foi possível salvar a movimentação do card.");
+    }
+  }
+
   return <div className="task-groups-panel">
     <div className="task-groups-tabs" role="tablist" aria-label="Colunas" onKeyDown={handleTabKeys}>
       <button type="button" id={`active-groups-${boardId}`} data-tab="active" role="tab" aria-controls={`groups-panel-${boardId}`} aria-selected={view === "active"} tabIndex={view === "active" ? 0 : -1} className={view === "active" ? "active" : ""} onClick={() => setView("active")}>Colunas ativas</button>
@@ -138,9 +198,16 @@ export default function TaskGroupsPanel({ boardId, canManage }: { boardId: strin
       {loading ? <p role="status">Carregando colunas...</p>
         : error ? <p className="workspace-error" role="alert">{error}</p>
           : groups.length === 0 ? <div className="workspace-empty task-groups-empty"><p>{view === "active" ? "Nenhuma coluna ativa neste quadro." : "Nenhuma coluna arquivada neste quadro."}</p></div>
-            : <ol className="workspace-task-groups">{groups.map(group => <li key={group.id}>
-              <span className="workspace-task-group-name">{group.name}</span>
-              <TaskCardsPanel taskGroupId={group.id} token={token} active={!group.isArchived} />
+            : <DragDropProvider onDragEnd={event => void handleDragEnd(event)}>
+              <ol className="workspace-task-groups">{groups.map((group, index) => <SortableTaskGroup key={group.id} group={group} index={index} disabled={!canManage || view !== "active"}>
+              <TaskCardsPanel
+                key={`${group.id}-${movementRevision}`}
+                taskGroupId={group.id}
+                token={token}
+                active={!group.isArchived}
+                groups={groups.filter(item => !item.isArchived)}
+                onMoved={() => setMovementRevision(revision => revision + 1)}
+              />
               {canManage && <div className="task-group-menu" onBlur={event => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenMenuGroupId(null);
               }}>
@@ -153,7 +220,8 @@ export default function TaskGroupsPanel({ boardId, canManage }: { boardId: strin
                   <div className="task-group-menu-item"><IconButton icon={Trash2} label={`Excluir ${group.name}`} text="Excluir" variant="destructive" onClick={() => { setOpenMenuGroupId(null); setPendingAction({ action: "delete", group }); }} /></div>
                 </div>}
               </div>}
-            </li>)}</ol>}
+              </SortableTaskGroup>)}</ol>
+            </DragDropProvider>}
     </div>
 
     <Modal open={Boolean(columnForm)} onClose={() => { if (!columnSaving) setColumnForm(null); }} title={columnForm?.group ? "Renomear coluna" : "Nova coluna"}>

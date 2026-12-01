@@ -83,6 +83,18 @@ export function restoreTaskGroup(token: string, taskGroupId: string): Promise<vo
   );
 }
 
+export function moveTaskGroup(token: string, taskGroupId: string, boardId: string, newPosition: number): Promise<void> {
+  return requestApi<void>(
+    `/api/v1/task-groups/${taskGroupId}/move`,
+    {
+      method: "PATCH",
+      headers: { ...authorizationHeaders(token), "Content-Type": "application/json" },
+      body: JSON.stringify({ boardId, newPosition }),
+    },
+    "Não foi possível reordenar as colunas.",
+  );
+}
+
 export function deleteTaskGroup(token: string, taskGroupId: string): Promise<void> {
   return requestApi<void>(
     `/api/v1/task-groups/${taskGroupId}`,
