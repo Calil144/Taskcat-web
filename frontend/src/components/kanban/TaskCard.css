@@ -1,0 +1,50 @@
+.kanban-task-card {
+  display: grid;
+  gap: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 6%);
+}
+
+.kanban-task-card h3 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.kanban-task-card__description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: #64748b;
+  font-size: .9rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.kanban-task-card__metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 10px;
+  color: #64748b;
+  font-size: .8rem;
+}
+
+.kanban-task-card__priority,
+.kanban-task-card__detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.kanban-task-card__priority { font-weight: 600; }
+.kanban-task-card__priority--low { color: #15803d; }
+.kanban-task-card__priority--medium { color: #a16207; }
+.kanban-task-card__priority--high { color: #b91c1c; }
