@@ -1,0 +1,20 @@
+.workspace-page { display: grid; gap: 22px; max-width: 1100px; padding: 10px; color: #1e293b; }
+.workspace-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.workspace-header h1 { margin: 8px 0 0; }
+.workspace-back { color: #2563eb; font-weight: 600; text-decoration: none; }
+.workspace-back:hover { text-decoration: underline; }
+.workspace-boards, .workspace-members { border-radius: 10px; padding: 24px; background: white; box-shadow: 0 2px 8px rgb(0 0 0 / 5%); }
+.workspace-boards h2, .workspace-members h2 { margin: 0 0 18px; }
+.workspace-empty { display: grid; min-height: 180px; place-content: center; gap: 8px; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 24px; color: #64748b; text-align: center; }
+.workspace-empty p { margin: 0; color: #334155; font-weight: 600; }
+.workspace-members ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.workspace-members li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e2e8f0; padding: 10px 0; }
+.workspace-error { border-radius: 8px; padding: 18px; background: #fee2e2; color: #991b1b; }
+.workspace-error h2 { margin-top: 0; }
+.workspace-error a { color: #1d4ed8; }
+.add-member-form { gap: 12px; }
+.add-member-form label { color: #334155; font-size: .95rem; font-weight: 600; }
+.add-member-form input, .add-member-form select { min-height: 46px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; color: #1e293b; font: inherit; transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease; }
+.add-member-form input:focus, .add-member-form select:focus { border-color: #3b82f6; outline: none; background: #fff; box-shadow: 0 0 0 3px rgb(59 130 246 / 16%); }
+.add-member-form .project-form-actions { justify-content: flex-end; gap: 10px; margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+@media (max-width: 650px) { .workspace-header { align-items: stretch; flex-direction: column; } .workspace-header .icon-button-wrap { align-self: flex-start; } }

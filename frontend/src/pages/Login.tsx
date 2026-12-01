@@ -1,13 +1,15 @@
 import { useState } from "react";
 import  "../styles/Auth.css";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import { authenticateUser } from "../services/authService";
+import { useToast } from "../hooks/useToast";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
@@ -32,7 +34,7 @@ export default function Login() {
       login(await authenticateUser(email.trim(), password));
       navigate("/dashboard", { replace: true });
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Não foi possível entrar.");
+      toast.error(error instanceof Error ? error.message : "Não foi possível entrar.");
     } finally {
       setLoading(false);
     }

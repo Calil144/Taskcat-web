@@ -112,11 +112,6 @@
   cursor: not-allowed;
 }
 
-.profile-success {
-  color: #15803d;
-  margin: 0;
-}
-
 .profile-error {
   color: #dc2626;
   margin: 0;
