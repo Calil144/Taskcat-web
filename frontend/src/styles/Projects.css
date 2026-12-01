@@ -89,6 +89,11 @@
 .project-card-title { color: #1e293b; font-size: 1.1rem; font-weight: 700; }
 .project-card-date { color: #64748b; font-size: .9rem; }
 .projects-heading button { display: inline-flex; align-items: center; justify-content: center; }
+.projects-page .project-tabs { display: flex; gap: 8px; margin: 0; border-bottom: 1px solid #e2e8f0; }
+.projects-page .project-tabs button { border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; background: transparent; color: #475569; font: inherit; font-weight: 600; cursor: pointer; }
+.projects-page .project-tabs button:hover { color: #1d4ed8; }
+.projects-page .project-tabs button.active { border-bottom-color: #2563eb; color: #1d4ed8; }
+.projects-page .project-tabs button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 
 .project-list-item h3 {
   margin: 0 0 6px;
@@ -176,6 +181,7 @@
 @media (max-width: 600px) {
   .modal-backdrop { padding: 12px; }
   .modal-content, .modal-header { padding: 16px; }
+  .projects-page .project-tabs button { flex: 1; padding-inline: 6px; font-size: .9rem; }
 }
 
 @media (max-width: 700px) {
