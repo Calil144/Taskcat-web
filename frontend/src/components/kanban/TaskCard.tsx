@@ -1,9 +1,21 @@
-import { CalendarDays, Flag, UserRound } from "lucide-react";
+import { useState } from "react";
+import type { LucideIcon } from "lucide-react";
+import { CalendarDays, Ellipsis, Flag, UserRound } from "lucide-react";
 import type { TaskCardData } from "../../types/task";
+import IconButton from "../ui/IconButton";
 import "./TaskCard.css";
+
+export interface TaskCardMenuAction {
+  label: string;
+  icon: LucideIcon;
+  onClick: () => void;
+  disabled?: boolean;
+  destructive?: boolean;
+}
 
 interface TaskCardProps {
   task: TaskCardData;
+  actions: TaskCardMenuAction[];
 }
 
 const priorityLabels = {
@@ -22,10 +34,30 @@ function formatDueDate(value: string): string {
   }).format(date);
 }
 
-export default function TaskCard({ task }: TaskCardProps) {
+export default function TaskCard({ task, actions }: TaskCardProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <article className="kanban-task-card" aria-labelledby={`task-${task.id}-title`}>
-      <h3 id={`task-${task.id}-title`}>{task.title}</h3>
+      <header className="kanban-task-card__header">
+        <h3 id={`task-${task.id}-title`}>{task.title}</h3>
+        <div className="task-card-menu" onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false);
+        }}>
+          <IconButton icon={Ellipsis} label={`Ações do card ${task.title}`} onClick={() => setMenuOpen(open => !open)} />
+          {menuOpen && <div className="task-card-menu-dropdown" role="group" aria-label={`Ações do card ${task.title}`}>
+            {actions.map(action => <div className="task-card-menu-item" key={action.label}>
+              <IconButton
+                icon={action.icon}
+                label={`${action.label} ${task.title}`}
+                text={action.label}
+                variant={action.destructive ? "destructive" : "default"}
+                disabled={action.disabled}
+                onClick={() => { setMenuOpen(false); action.onClick(); }}
+              />
+            </div>)}
+          </div>}
+        </div>
+      </header>
       {task.description && <p className="kanban-task-card__description">{task.description}</p>}
 
       {(task.priority || task.assignee || task.dueDate) && (
