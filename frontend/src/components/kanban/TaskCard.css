@@ -13,19 +13,8 @@
 
 .kanban-task-card__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .kanban-task-card__header h3 { overflow-wrap: anywhere; }
-.task-card-drag-handle { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 22px; height: 24px; margin: 0 0 0 -4px; border: 0; border-radius: 4px; padding: 0; background: transparent; color: #94a3b8; cursor: grab; touch-action: none; }
-.task-card-drag-handle:hover, .task-card-drag-handle:focus-visible { background: #eff6ff; color: #2563eb; }
-.task-card-drag-handle:active { cursor: grabbing; }
-.task-card-menu { position: absolute; z-index: 4; top: 4px; right: 4px; }
-.task-card-menu > .icon-button-wrap .icon-button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
-.task-card-menu-dropdown { position: absolute; top: 34px; right: 0; display: grid; width: 150px; gap: 2px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px; background: #fff; box-shadow: 0 8px 24px rgb(15 23 42 / 16%); }
-.task-card-menu-item { min-height: 36px; font-size: .85rem; }
-.task-card-menu-item .icon-button-wrap { width: 100%; }
-.task-card-menu-item .icon-button { width: 100%; min-width: 100%; height: 34px; min-height: 34px; justify-content: flex-start; gap: 8px; border-radius: 6px; padding: 0 8px; font: inherit; }
-.task-card-menu-item .icon-button:hover:not(:disabled) { background: #f1f5f9; }
-.task-card-menu-item .icon-button-destructive:hover:not(:disabled) { background: #fee4e2; }
-.task-card-menu-item .icon-button-tooltip { display: none; }
-.kanban-task-card__header h3 { padding-right: 28px; }
+.kanban-task-card--draggable { cursor: grab; touch-action: pan-y; }
+.kanban-task-card--draggable:active { cursor: grabbing; }
 
 .kanban-task-card h3 {
   margin: 0;
@@ -47,6 +36,8 @@
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+  user-select: text;
+  cursor: text;
 }
 
 .kanban-task-card__metadata {

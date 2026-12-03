@@ -4,7 +4,7 @@ import "../../styles/IconButton.css";
 interface IconButtonProps {
   icon: LucideIcon;
   label: string;
-  tooltip?: string;
+  tooltip?: string | false;
   text?: string;
   onClick: () => void;
   disabled?: boolean;
@@ -17,6 +17,6 @@ export default function IconButton({ icon: Icon, label, tooltip = label, text, o
       <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
       {text && <span className="icon-button-text">{text}</span>}
     </button>
-    <span className="icon-button-tooltip" role="tooltip">{tooltip}</span>
+    {tooltip !== false && <span className="icon-button-tooltip" role="tooltip">{tooltip}</span>}
   </span>;
 }

@@ -9,10 +9,32 @@ function authorizationHeaders(token: string): HeadersInit {
 export async function getProjectBoards(token: string, projectId: string): Promise<Board[]> {
   const result = await requestApi<{ boards: Board[] }>(
     `/api/v1/boards/project/${projectId}`,
-    { headers: authorizationHeaders(token) },
+    { headers: authorizationHeaders(token), cache: "no-store" },
     "Não foi possível carregar os quadros do projeto.",
   );
   return result.boards;
+}
+
+export function updateBoardColor(token: string, boardId: string, colorHex: string): Promise<void> {
+  return requestApi<void>(
+    `/api/v1/boards/${boardId}/color`,
+    { method: "PATCH", headers: { ...authorizationHeaders(token), "Content-Type": "application/json" }, body: JSON.stringify({ colorHex }) },
+    "Não foi possível alterar a cor do quadro.",
+  );
+}
+
+export async function getProjectColorMap(token: string, projectIds: string[]): Promise<Record<string, string>> {
+  const results = await Promise.allSettled(projectIds.map(async (projectId) => ({
+    projectId,
+    boards: await getProjectBoards(token, projectId),
+  })));
+  const colors: Record<string, string> = {};
+  for (const result of results) {
+    if (result.status !== "fulfilled") continue;
+    const color = result.value.boards[0]?.colorHex?.trim();
+    if (color && /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(color)) colors[result.value.projectId] = color;
+  }
+  return colors;
 }
 
 export async function getBoardTaskGroups(token: string, boardId: string, archived = false): Promise<TaskGroup[]> {
@@ -106,7 +128,7 @@ export function deleteTaskGroup(token: string, taskGroupId: string): Promise<voi
 export function getTaskGroupTasks(token: string, taskGroupId: string, archived = false): Promise<TaskRecord[]> {
   return requestApi<TaskRecord[]>(
     `/api/v1/tasks?taskGroupId=${encodeURIComponent(taskGroupId)}&archived=${archived}`,
-    { headers: authorizationHeaders(token) },
+    { headers: authorizationHeaders(token), cache: "no-store" },
     "Não foi possível carregar os cards da coluna.",
   );
 }

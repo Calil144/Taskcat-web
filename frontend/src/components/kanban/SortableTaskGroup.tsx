@@ -1,7 +1,5 @@
-/* dnd-kit exposes its sortable callback refs and live drag state through the hook result. */
-/* eslint-disable react-hooks/refs */
 import type { ReactNode } from "react";
-import { GripVertical } from "lucide-react";
+import { KeyboardSensor, PointerSensor, useDroppable } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import type { TaskGroup } from "../../types/kanban";
 
@@ -9,10 +7,16 @@ interface SortableTaskGroupProps {
   group: TaskGroup;
   index: number;
   disabled: boolean;
+  taskDropDisabled: boolean;
   children: ReactNode;
 }
 
-export default function SortableTaskGroup({ group, index, disabled, children }: SortableTaskGroupProps) {
+const sortableSensors = [
+  PointerSensor.configure({ preventActivation: event => event.target instanceof Element && Boolean(event.target.closest("button, a, input, textarea, select, [data-dnd-block-column]")) }),
+  KeyboardSensor,
+];
+
+export default function SortableTaskGroup({ group, index, disabled, taskDropDisabled, children }: SortableTaskGroupProps) {
   const sortable = useSortable({
     id: `column:${group.id}`,
     index,
@@ -20,21 +24,23 @@ export default function SortableTaskGroup({ group, index, disabled, children }: 
     group: "columns",
     accept: "column",
     disabled,
+    sensors: sortableSensors,
     data: { kind: "column", taskGroupId: group.id },
+  });
+  const taskDrop = useDroppable({
+    id: `task-group:${group.id}`,
+    type: "task-group",
+    accept: "task",
+    collisionPriority: 1,
+    disabled: taskDropDisabled,
+    data: { taskGroupId: group.id },
   });
 
   return <li
-    ref={sortable.ref}
-    className={`workspace-task-group${sortable.isDragging ? " workspace-task-group--dragging" : ""}`}
+    ref={element => { sortable.ref(element); taskDrop.ref(element); }}
+    className={`workspace-task-group${sortable.isDragging ? " workspace-task-group--dragging" : ""}${taskDrop.isDropTarget ? " workspace-task-group--drop-target" : ""}`}
   >
     <header className="workspace-task-group-heading">
-      {!disabled && <button
-        ref={sortable.handleRef}
-        type="button"
-        className="workspace-task-group-drag-handle"
-        aria-label={`Mover coluna ${group.name}`}
-        title="Arraste para reordenar as colunas"
-      ><GripVertical size={18} aria-hidden="true" /></button>}
       <span className="workspace-task-group-name">{group.name}</span>
     </header>
     {children}

@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { authenticateUser } from "../services/authService";
 import { useToast } from "../hooks/useToast";
+import AuthLayout from "../components/auth/AuthLayout";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -41,39 +42,20 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-container">
-      <form onSubmit={handleSubmit}>
-        <h1>TASKCAT</h1>
-        <h1>Login</h1>
-
-        <label htmlFor="email">E-mail</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-
-        <label htmlFor="password">Senha</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
-
-        {error && <p role="alert">{error}</p>}
-
-        <button type="submit" disabled={loading}>
-          {loading ? "Entrando..." : "Entrar"}
-        </button>
-        <p>
-            Não possui uma conta? <Link to="/cadastro">Cadastre-se</Link>
-        </p>
-
+    <AuthLayout variant="login" title="LOGIN">
+      <form className="auth-form" onSubmit={handleSubmit}>
+        <div className="auth-field">
+          <label htmlFor="email">E-mail</label>
+          <input id="email" type="email" placeholder="E-mail" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        </div>
+        <div className="auth-field">
+          <label htmlFor="password">Senha</label>
+          <input id="password" type="password" placeholder="Senha" value={password} onChange={(event) => setPassword(event.target.value)} required />
+        </div>
+        {error && <p className="auth-message" role="alert">{error}</p>}
+        <button className="auth-submit" type="submit" disabled={loading}>{loading ? "Entrando..." : "Entrar"}</button>
+        <p className="auth-switch">Não tem conta? <Link to="/cadastro">Cadastrar-se</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

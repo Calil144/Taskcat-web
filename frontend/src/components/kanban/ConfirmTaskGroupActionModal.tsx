@@ -43,7 +43,6 @@ export default function ConfirmTaskGroupActionModal({
         <button type="button" className={action === "delete" ? "task-group-delete-button" : ""} disabled={saving} onClick={onConfirm}>
           {saving ? "Processando..." : item?.confirm}
         </button>
-        <button type="button" className="task-group-cancel-button" disabled={saving} onClick={onClose}>Cancelar</button>
       </div>
     </div>
   </Modal>;
