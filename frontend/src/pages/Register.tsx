@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import "../styles/Auth.css";
 import { createUser } from "../services/userService";
 import { useToast } from "../hooks/useToast";
+import AuthLayout from "../components/auth/AuthLayout";
 
 export default function Register() {
   const [username, setUsername] = useState("");
@@ -60,61 +61,29 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-container">
-      <form onSubmit={handleSubmit}>
-        <h1>TASKCAT</h1>
-        <h1>Cadastro</h1>
-
-        <label htmlFor="username">Nome de usuário</label>
-        <input
-          id="username"
-          type="text"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-          required
-        />
-
-        <label htmlFor="register-email">E-mail</label>
-        <input
-          id="register-email"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-
-        <label htmlFor="register-password">Senha</label>
-        <input
-          id="register-password"
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
-
-        <label htmlFor="confirm-password">Confirmar senha</label>
-        <input
-          id="confirm-password"
-          type="password"
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-          required
-        />
-
-        {error && <p role="alert">{error}</p>}
-        {createdUserId && (
-          <p role="status">
-            Seu UUID é <code>{createdUserId}</code>. Compartilhe esse código para
-            que possam adicionar você a um projeto.
-          </p>
-        )}
-
-        <button type="submit">Cadastrar</button>
-
-        <p>
-          Já possui uma conta? <Link to="/login">Entrar</Link>
-        </p>
+    <AuthLayout variant="register" title="REGISTRO">
+      <form className="auth-form" onSubmit={handleSubmit}>
+        <div className="auth-field">
+          <label htmlFor="username">Username</label>
+          <input id="username" type="text" placeholder="Username" value={username} onChange={(event) => setUsername(event.target.value)} required />
+        </div>
+        <div className="auth-field">
+          <label htmlFor="register-email">E-mail</label>
+          <input id="register-email" type="email" placeholder="E-mail" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        </div>
+        <div className="auth-field">
+          <label htmlFor="register-password">Senha</label>
+          <input id="register-password" type="password" placeholder="Senha" value={password} onChange={(event) => setPassword(event.target.value)} required />
+        </div>
+        <div className="auth-field">
+          <label htmlFor="confirm-password">Confirmar senha</label>
+          <input id="confirm-password" type="password" placeholder="Confirmar senha" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+        </div>
+        {error && <p className="auth-message" role="alert">{error}</p>}
+        {createdUserId && <p className="auth-message" role="status">Seu UUID é <code>{createdUserId}</code>. Compartilhe esse código para que possam adicionar você a um projeto.</p>}
+        <button className="auth-submit" type="submit">Criar Conta</button>
+        <p className="auth-switch">Já tem uma conta? <Link to="/login">Entrar</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

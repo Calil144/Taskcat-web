@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { UserPlus } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Users } from "lucide-react";
 import { getProjectDetails, getProjectMembers } from "../services/projectService";
-import { createProjectBoard, getProjectBoards } from "../services/kanbanService";
+import { getProjectBoards } from "../services/kanbanService";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
 import type { ProjectDetails, ProjectMember } from "../types/project";
 import type { Board } from "../types/kanban";
-import AddProjectMemberModal from "../components/projects/AddProjectMemberModal";
 import TaskGroupsPanel from "../components/kanban/TaskGroupsPanel";
-import IconButton from "../components/ui/IconButton";
+import BoardActionsMenu from "../components/boards/BoardActionsMenu";
+import BoardColorPicker from "../components/boards/BoardColorPicker";
+import ArchivedItemsModal from "../components/boards/ArchivedItemsModal";
+import ProjectMembersModal from "../components/projects/ProjectMembersModal";
 import "../styles/ProjectWorkspace.css";
+
+function validBoardColor(color: string | undefined) {
+  return color && /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(color) ? color : "#ebecf0";
+}
 
 export default function ProjectWorkspace() {
   const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const { session } = useAuth();
   const toast = useToast();
   const token = session?.accessToken ?? "";
@@ -26,15 +33,16 @@ export default function ProjectWorkspace() {
   const [error, setError] = useState("");
   const [membersError, setMembersError] = useState("");
   const [boardsError, setBoardsError] = useState("");
-  const [memberModalOpen, setMemberModalOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [boardSaving, setBoardSaving] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [archivedBoardId, setArchivedBoardId] = useState("");
+  const [colorBoard, setColorBoard] = useState<Board | null>(null);
+  const [tasksRevision, setTasksRevision] = useState(0);
 
   const loadMembers = useCallback(async () => {
     if (!token || !projectId) return;
     setMembersLoading(true); setMembersError("");
     try { setMembers(await getProjectMembers(token, projectId)); }
-    catch (e) { const message = e instanceof Error ? e.message : "Não foi possível carregar os membros."; setMembersError(message); toast.error(message); }
+    catch (cause) { const message = cause instanceof Error ? cause.message : "Não foi possível carregar os membros."; setMembersError(message); toast.error(message); }
     finally { setMembersLoading(false); }
   }, [token, projectId, toast]);
 
@@ -43,88 +51,47 @@ export default function ProjectWorkspace() {
     async function loadProject() {
       if (!token || !projectId) { setError("Projeto inválido ou sessão expirada."); setLoading(false); return; }
       setLoading(true); setError("");
-      try {
-        const result = await getProjectDetails(token, projectId);
-        if (!cancelled) { setDetails(result); }
-      } catch (e) {
-        const message = e instanceof Error ? e.message : "Não foi possível carregar este projeto.";
-        if (!cancelled) { setError(message); toast.error(message); }
-      } finally { if (!cancelled) setLoading(false); }
+      try { const result = await getProjectDetails(token, projectId); if (!cancelled) setDetails(result); }
+      catch (cause) { const message = cause instanceof Error ? cause.message : "Não foi possível carregar este projeto."; if (!cancelled) { setError(message); toast.error(message); } }
+      finally { if (!cancelled) setLoading(false); }
     }
     void loadProject();
     return () => { cancelled = true; };
   }, [token, projectId, toast]);
 
-  async function createMissingBoard() {
-    if (!token || !projectId) return;
-    setBoardSaving(true);
-    try {
-      const id = await createProjectBoard(token, projectId, "Quadro principal");
-      setBoards([{ id, name: "Quadro principal", colorHex: "#ebecf0", isArchived: false }]);
-      toast.success("Quadro principal criado com sucesso.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível criar o quadro principal.");
-    } finally {
-      setBoardSaving(false);
-    }
-  }
-
   useEffect(() => { if (details) void loadMembers(); }, [details, loadMembers]); // eslint-disable-line react-hooks/set-state-in-effect
 
   useEffect(() => {
     let cancelled = false;
-
     async function loadBoards() {
-      if (!token || !projectId) {
-        setBoards([]);
-        setBoardsError("");
-        setBoardsLoading(false);
-        return;
-      }
-
-      setBoards([]);
-      setBoardsError("");
-      setBoardsLoading(true);
-      try {
-        const projectBoards = await getProjectBoards(token, projectId);
-        if (!cancelled) {
-          setBoards(projectBoards);
-        }
-      } catch (e) {
-        const message = e instanceof Error ? e.message : "Não foi possível carregar os quadros do projeto.";
-        if (!cancelled) {
-          setBoardsError(message);
-          toast.error(message);
-        }
-      } finally {
-        if (!cancelled) setBoardsLoading(false);
-      }
+      if (!token || !projectId) { setBoards([]); setBoardsError(""); setBoardsLoading(false); return; }
+      setBoards([]); setBoardsError(""); setBoardsLoading(true);
+      try { const result = await getProjectBoards(token, projectId); if (!cancelled) setBoards(result); }
+      catch (cause) { const message = cause instanceof Error ? cause.message : "Não foi possível carregar os quadros do projeto."; if (!cancelled) { setBoardsError(message); toast.error(message); } }
+      finally { if (!cancelled) setBoardsLoading(false); }
     }
-
     void loadBoards();
     return () => { cancelled = true; };
   }, [token, projectId, toast]);
 
-  const canManageMembers = details?.role === "OWNER" || details?.role === "ADMIN";
+  const canManage = details?.role === "OWNER" || details?.role === "ADMIN";
   return <main className="workspace-page">
     <header className="workspace-header">
-      <div><Link className="workspace-back" to="/projetos">← Voltar aos projetos</Link><h1>{loading ? "Carregando projeto..." : details?.name ?? "Projeto"}</h1></div>
-      {canManageMembers && <IconButton icon={UserPlus} label="Adicionar membro" onClick={() => setMemberModalOpen(true)}/>}
+      <div><div className="workspace-title-row"><button type="button" className="workspace-back" aria-label="Voltar para projetos" onClick={() => navigate("/projetos")}><ArrowLeft size={20} aria-hidden="true" /></button><h1>{loading ? "Carregando projeto..." : details?.name ? `Quadro do ${details.name}` : "Quadro do projeto"}</h1></div><p>Visão geral do seu projeto</p></div>
+      <button type="button" className="workspace-members-trigger" aria-label="Lista de membros" title="Lista de membros" onClick={() => setMembersOpen(true)}><Users size={21} /></button>
     </header>
 
     {loading ? <p role="status">Carregando informações do projeto...</p> : error ? <section className="workspace-error" role="alert"><h2>Projeto indisponível</h2><p>{error}</p><Link to="/projetos">Voltar à lista de projetos</Link></section> : details && <>
-      <section className="workspace-boards" aria-labelledby="workspace-boards-title">
-        <h2 id="workspace-boards-title">Quadros do projeto</h2>
-        {boardsLoading ? <p role="status">Carregando quadros...</p>
-          : boardsError ? <p className="workspace-error" role="alert">{boardsError}</p>
-            : boards.length === 0 ? <div className="workspace-empty"><p>Este projeto ainda não possui quadro associado.</p><span>Um quadro é necessário para organizar as colunas.</span>{canManageMembers && <button type="button" onClick={() => void createMissingBoard()} disabled={boardSaving}>{boardSaving ? "Criando quadro..." : "Criar quadro principal"}</button>}</div>
-              : <div className="workspace-board-list">{boards.map(board => <section className="workspace-board" key={board.id} aria-labelledby={`board-${board.id}-title`}>
-                <header className="workspace-board-header"><h3 id={`board-${board.id}-title`}>{board.name}</h3></header>
-                <TaskGroupsPanel boardId={board.id} canManage={canManageMembers} members={members} />
-              </section>)}</div>}
-      </section>
-      <section className="workspace-members" aria-labelledby="workspace-members-title"><h2 id="workspace-members-title">Membros do projeto</h2>{membersLoading ? <p role="status">Carregando membros...</p> : membersError ? <p className="workspace-error" role="alert">{membersError}</p> : members.length === 0 ? <p>Nenhum membro encontrado.</p> : <ul>{members.map(member => <li key={member.userId}><span>{member.username} ({member.email})</span><strong>{member.role}</strong></li>)}</ul>}</section>
-      <AddProjectMemberModal open={memberModalOpen} projectId={projectId ?? ""} token={token} saving={saving} onSavingChange={setSaving} onClose={() => setMemberModalOpen(false)} onAdded={() => { void loadMembers(); }} />
+      {boardsLoading ? <p role="status">Carregando quadro...</p>
+        : boardsError ? <p className="workspace-error" role="alert">{boardsError}</p>
+          : boards.length === 0 ? <div className="workspace-empty"><p>Este projeto ainda não possui quadro associado.</p><span>O quadro é criado junto com o projeto. Atualize a página ou tente novamente mais tarde.</span></div>
+            : <div className="workspace-board-list">{boards.map(board => <section className="workspace-board" key={board.id} aria-label={`Quadro ${board.name}`} style={{ backgroundColor: validBoardColor(board.colorHex) }}>
+              <BoardActionsMenu canManage={Boolean(canManage)} onArchivedItems={() => setArchivedBoardId(board.id)} onChangeColor={() => setColorBoard(board)} />
+              <TaskGroupsPanel boardId={board.id} canManage={Boolean(canManage)} members={members} refreshKey={tasksRevision} />
+            </section>)}</div>}
+      <ProjectMembersModal open={membersOpen} projectId={projectId ?? ""} token={token} members={members} loading={membersLoading} error={membersError} canManage={Boolean(canManage)} onReload={() => void loadMembers()} onClose={() => setMembersOpen(false)} />
+      {archivedBoardId && <ArchivedItemsModal open boardId={archivedBoardId} token={token} onClose={() => setArchivedBoardId("")} onRestored={() => setTasksRevision(value => value + 1)} />}
+      {colorBoard && <BoardColorPicker key={`${colorBoard.id}-${colorBoard.colorHex}`} board={colorBoard} token={token} onClose={() => setColorBoard(null)} onSaved={colorHex => setBoards(current => current.map(board => board.id === colorBoard.id ? { ...board, colorHex } : board))} />}
     </>}
   </main>;
 }

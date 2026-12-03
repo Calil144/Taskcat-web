@@ -7,19 +7,20 @@ import IconButton from "../ui/IconButton";
 import Modal from "../ui/Modal";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../hooks/useToast";
-import { archiveTaskGroup, createTaskGroup, deleteTaskGroup, getBoardTaskGroups, moveTaskGroup, moveTaskPosition, moveTaskToTaskGroup, renameTaskGroup, restoreTaskGroup } from "../../services/kanbanService";
+import { archiveTaskGroup, createTaskGroup, deleteTaskGroup, getBoardTaskGroups, getTaskGroupTasks, moveTaskGroup, moveTaskPosition, moveTaskToTaskGroup, renameTaskGroup, restoreTaskGroup } from "../../services/kanbanService";
 import type { TaskGroup } from "../../types/kanban";
 import type { TaskRecord } from "../../types/task";
 import type { ProjectMember } from "../../types/project";
 import TaskCardsPanel from "./TaskCardsPanel";
 import SortableTaskGroup from "./SortableTaskGroup";
+import modalCat from "../../assets/cats/modal-cat.svg";
 
 interface PendingAction {
   action: TaskGroupAction;
   group: TaskGroup;
 }
 
-export default function TaskGroupsPanel({ boardId, canManage, members }: { boardId: string; canManage: boolean; members: ProjectMember[] }) {
+export default function TaskGroupsPanel({ boardId, canManage, members, refreshKey = 0 }: { boardId: string; canManage: boolean; members: ProjectMember[]; refreshKey?: number }) {
   const { session } = useAuth();
   const toast = useToast();
   const token = session?.accessToken ?? "";
@@ -63,7 +64,26 @@ export default function TaskGroupsPanel({ boardId, canManage, members }: { board
 
     void loadGroups();
     return () => { cancelled = true; };
-  }, [token, boardId, view, toast]);
+  }, [token, boardId, view, toast, refreshKey]);
+
+  useEffect(() => {
+    if (!openMenuGroupId) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest(".task-group-menu--open")) setOpenMenuGroupId(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const trigger = document.querySelector<HTMLButtonElement>(".task-group-menu--open > .icon-button-wrap > button");
+      setOpenMenuGroupId(null);
+      trigger?.focus();
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openMenuGroupId]);
 
   function handleTabKeys(event: React.KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -171,21 +191,49 @@ export default function TaskGroupsPanel({ boardId, canManage, members }: { board
 
     if (source.type !== "task") return;
     const task = source.data.task as TaskRecord | undefined;
+    const sourceTaskGroupId = String(source.data.taskGroupId ?? task?.taskGroupId ?? "");
     const targetTaskGroupId = String(target.data.taskGroupId ?? "");
-    if (!task?.id || !task.taskGroupId || !targetTaskGroupId) return;
+    if (!token || !task?.id || !sourceTaskGroupId || !targetTaskGroupId) return;
 
-    const targetIndex = isSortable(target)
-      ? target.index
-      : Number(target.data.taskCount ?? 0);
     try {
-      if (task.taskGroupId === targetTaskGroupId) {
-        await moveTaskPosition(token, task.id, targetIndex);
+      const destinationTasks = isSortable(target)
+        ? null
+        : await getTaskGroupTasks(token, targetTaskGroupId, false);
+      const targetIndex = isSortable(target)
+        ? target.index
+        : destinationTasks?.length ?? 0;
+
+      if (sourceTaskGroupId === targetTaskGroupId) {
+        const movedTask = await moveTaskPosition(token, task.id, targetIndex);
+        if (movedTask.id !== task.id || movedTask.taskGroupId !== sourceTaskGroupId || movedTask.position !== targetIndex) {
+          throw new Error("O servidor não confirmou a reordenação do card.");
+        }
       } else {
-        await moveTaskToTaskGroup(token, task.id, targetTaskGroupId);
-        await moveTaskPosition(token, task.id, targetIndex);
+        const movedTask = await moveTaskToTaskGroup(token, task.id, targetTaskGroupId);
+        if (movedTask.id !== task.id || movedTask.taskGroupId !== targetTaskGroupId) {
+          throw new Error("O servidor não confirmou a mudança de coluna do card.");
+        }
+        const positionedTask = await moveTaskPosition(token, task.id, targetIndex);
+        if (positionedTask.id !== task.id || positionedTask.taskGroupId !== targetTaskGroupId || positionedTask.position !== targetIndex) {
+          throw new Error("O servidor não confirmou a posição do card na nova coluna.");
+        }
+      }
+
+      const [sourceTasks, destinationTasksAfter] = await Promise.all([
+        getTaskGroupTasks(token, sourceTaskGroupId, false),
+        sourceTaskGroupId === targetTaskGroupId
+          ? Promise.resolve(null)
+          : getTaskGroupTasks(token, targetTaskGroupId, false),
+      ]);
+      const isPersisted = sourceTaskGroupId === targetTaskGroupId
+        ? sourceTasks.some(item => item.id === task.id)
+        : Boolean(destinationTasksAfter?.some(item => item.id === task.id)
+          && !sourceTasks.some(item => item.id === task.id));
+      if (!isPersisted) {
+        throw new Error("A API respondeu, mas não confirmou a nova coluna do card.");
       }
       setMovementRevision(revision => revision + 1);
-      toast.success(task.taskGroupId === targetTaskGroupId
+      toast.success(sourceTaskGroupId === targetTaskGroupId
         ? "Card reordenado com sucesso."
         : "Card movido para outra coluna com sucesso.");
     } catch (cause) {
@@ -200,24 +248,24 @@ export default function TaskGroupsPanel({ boardId, canManage, members }: { board
       <button type="button" id={`archived-groups-${boardId}`} data-tab="archived" role="tab" aria-controls={`groups-panel-${boardId}`} aria-selected={view === "archived"} tabIndex={view === "archived" ? 0 : -1} className={view === "archived" ? "active" : ""} onClick={() => setView("archived")}>Colunas arquivadas</button>
     </div>
 
-    <div id={`groups-panel-${boardId}`} role="tabpanel" aria-labelledby={view === "active" ? `active-groups-${boardId}` : `archived-groups-${boardId}`}>
-      {view === "active" && canManage && <button type="button" className="task-groups-add-button" onClick={openCreateColumn}><Plus size={16} aria-hidden="true"/>Adicionar coluna</button>}
+    <div id={`groups-panel-${boardId}`} className="task-groups-content" role="tabpanel" aria-labelledby={view === "active" ? `active-groups-${boardId}` : `archived-groups-${boardId}`}>
       {loading ? <p role="status">Carregando colunas...</p>
         : error ? <p className="workspace-error" role="alert">{error}</p>
-          : groups.length === 0 ? <div className="workspace-empty task-groups-empty"><p>{view === "active" ? "Nenhuma coluna ativa neste quadro." : "Nenhuma coluna arquivada neste quadro."}</p></div>
+          : groups.length === 0 && (view === "archived" || !canManage) ? <div className="workspace-empty task-groups-empty"><p>{view === "active" ? "Nenhuma coluna ativa neste quadro." : "Nenhuma coluna arquivada neste quadro."}</p></div>
             : <DragDropProvider onDragEnd={event => void handleDragEnd(event)}>
-              <ol className="workspace-task-groups">{groups.map((group, index) => <SortableTaskGroup key={group.id} group={group} index={index} disabled={!canManage || view !== "active"}>
+              <ol className="workspace-task-groups">{groups.map((group, index) => <SortableTaskGroup key={group.id} group={group} index={index} disabled={!canManage || view !== "active"} taskDropDisabled={view !== "active" || group.isArchived}>
               <TaskCardsPanel
-                key={`${group.id}-${movementRevision}`}
+                key={`${group.id}-${movementRevision}-${refreshKey}`}
                 taskGroupId={group.id}
+                columnName={group.name}
                 token={token}
                 active={!group.isArchived}
                 members={members}
               />
-              {canManage && <div className="task-group-menu" onBlur={event => {
+              {canManage && <div className={`task-group-menu${openMenuGroupId === group.id ? " task-group-menu--open" : ""}`} onBlur={event => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenMenuGroupId(null);
               }}>
-                <IconButton icon={Ellipsis} label={`Ações da coluna ${group.name}`} onClick={() => setOpenMenuGroupId(current => current === group.id ? null : group.id)} />
+                <IconButton icon={Ellipsis} label={`Ações da coluna ${group.name}`} tooltip={false} onClick={() => setOpenMenuGroupId(current => current === group.id ? null : group.id)} />
                 {openMenuGroupId === group.id && <div className="task-group-menu-dropdown" role="group" aria-label={`Ações da coluna ${group.name}`}>
                   <div className="task-group-menu-item"><IconButton icon={Pencil} label={`Renomear ${group.name}`} text="Renomear" onClick={() => { setOpenMenuGroupId(null); openRenameColumn(group); }} /></div>
                   {view === "active"
@@ -226,19 +274,19 @@ export default function TaskGroupsPanel({ boardId, canManage, members }: { board
                   <div className="task-group-menu-item"><IconButton icon={Trash2} label={`Excluir ${group.name}`} text="Excluir" variant="destructive" onClick={() => { setOpenMenuGroupId(null); setPendingAction({ action: "delete", group }); }} /></div>
                 </div>}
               </div>}
-              </SortableTaskGroup>)}</ol>
+              </SortableTaskGroup>)}{view === "active" && canManage && <li className="workspace-task-group-add"><button type="button" className="workspace-task-group-add-button" aria-label="Adicionar coluna" onClick={openCreateColumn}><Plus size={28} aria-hidden="true" /></button></li>}</ol>
             </DragDropProvider>}
     </div>
 
-    <Modal open={Boolean(columnForm)} onClose={() => { if (!columnSaving) setColumnForm(null); }} title={columnForm?.group ? "Renomear coluna" : "Nova coluna"}>
-      <form className="workspace-column-form" onSubmit={event => void saveColumn(event)}>
+    <Modal open={Boolean(columnForm)} onClose={() => { if (!columnSaving) setColumnForm(null); }} title={columnForm?.group ? "Renomear Coluna" : "Criar Coluna"} className="workspace-form-dialog">
+      <form className="workspace-column-form workspace-form-modal" onSubmit={event => void saveColumn(event)}>
         <label htmlFor={`task-group-name-${boardId}`}>Nome da coluna</label>
-        <input id={`task-group-name-${boardId}`} value={columnName} onChange={event => setColumnName(event.target.value)} maxLength={50} required autoFocus />
+        <input id={`task-group-name-${boardId}`} value={columnName} onChange={event => setColumnName(event.target.value)} maxLength={50} placeholder="EX: Coluna 1" required autoFocus />
         <p className="field-hint">Informe um nome com até 50 caracteres.</p>
         <div className="workspace-column-form-actions">
-          <button type="submit" disabled={columnSaving}>{columnSaving ? "Salvando..." : "Salvar"}</button>
-          <button type="button" className="secondary-button" onClick={() => setColumnForm(null)} disabled={columnSaving}>Cancelar</button>
+          <button type="submit" disabled={columnSaving}>{columnSaving ? "Criando..." : columnForm?.group ? "Salvar" : "Criar"}</button>
         </div>
+        <img className="workspace-modal-cat" src={modalCat} alt="" aria-hidden="true" />
       </form>
     </Modal>
 
