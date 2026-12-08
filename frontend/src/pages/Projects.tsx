@@ -1,3 +1,4 @@
+import Presence from "../components/ui/Presence";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
@@ -88,21 +89,21 @@ export default function Projects() {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível concluir a ação."); } finally { setSaving(false); }
   }
 
-  return <main className="projects-page"><header className="projects-heading"><div><h1>Projetos</h1><p>Crie projetos, atualize seus nomes e gerencie seus membros</p></div></header>
+  return <div className="projects-page"><header className="projects-heading"><div><h1>Projetos</h1><p>Crie projetos, atualize seus nomes e gerencie seus membros</p></div></header>
     {error && !selected && <p className="projects-message projects-error" role="alert">{error}</p>}
     <section className="projects-section" aria-labelledby="my-projects-title"><h2 id="my-projects-title">Meus Projetos</h2>
     <div className="projects-toolbar"><div className="project-tabs" role="tablist" aria-label="Projetos" onKeyDown={handleTabKeys}>
       <button type="button" id="active-projects-tab" data-tab="active" role="tab" aria-controls="projects-panel" aria-selected={activeTab === "active"} tabIndex={activeTab === "active" ? 0 : -1} className={activeTab === "active" ? "active" : ""} onClick={() => setActiveTab("active")}>Projetos ativos</button>
       <button type="button" id="archived-projects-tab" data-tab="archived" role="tab" aria-controls="projects-panel" aria-selected={activeTab === "archived"} tabIndex={activeTab === "archived" ? 0 : -1} className={activeTab === "archived" ? "active" : ""} onClick={() => setActiveTab("archived")}>Projetos arquivados</button>
     </div>{activeTab === "active" && <button type="button" className="new-project-button" onClick={() => { setEditing(null); setError(""); setFormOpen(true); }}>Novo Projeto <Plus size={20} strokeWidth={3} /></button>}</div>
-    <div id="projects-panel" role="tabpanel" aria-labelledby={activeTab === "active" ? "active-projects-tab" : "archived-projects-tab"}>
+    <div key={activeTab} className="tab-content" id="projects-panel" role="tabpanel" aria-labelledby={activeTab === "active" ? "active-projects-tab" : "archived-projects-tab"}>
       {activeTab === "active"
         ? <ProjectList projects={projects} loading={loading} colors={projectColors} currentUserId={session?.id} onNavigate={p => navigate(`/projetos/${p.id}`)} onEdit={p => { setEditing(p); setError(""); setFormOpen(true); }} onDetails={p => { setError(""); setSelected(p); }} onArchive={p => { setError(""); setConfirmation({ action: "archive", project: p }); }} onDelete={p => { setError(""); setConfirmation({ action: "delete", project: p }); }} />
         : <ArchivedProjectList projects={archived} loading={loading} colors={projectColors} onRestore={p => { setError(""); setConfirmation({ action: "restore", project: p }); }} onDelete={p => { setError(""); setConfirmation({ action: "delete", project: p }); }} />}
     </div>
     </section>
-    <ProjectFormModal key={`${formOpen}-${editing?.id ?? "new"}`} open={formOpen} project={editing} saving={saving} onClose={() => { if (!saving) { setFormOpen(false); setError(""); } }} onSave={saveProject} />
+    <Presence>{formOpen && <ProjectFormModal key={editing?.id ?? "new"} open project={editing} saving={saving} onClose={() => { if (!saving) { setFormOpen(false); setError(""); } }} onSave={saveProject} />}</Presence>
     <ProjectDetailsModal open={Boolean(selected)} loading={detailsLoading} error={error} details={details} onClose={() => { setSelected(null); setError(""); }} />
     <ConfirmActionModal action={confirmation?.action ?? null} name={confirmation?.project.name ?? ""} saving={saving} onClose={() => { if (!saving) { setConfirmation(null); setError(""); } }} onConfirm={() => void confirmAction()} />
-  </main>;
+  </div>;
 }

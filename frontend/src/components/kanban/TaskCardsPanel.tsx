@@ -1,3 +1,5 @@
+import { sortableTransition } from "../../utils/motion";
+import Presence from "../ui/Presence";
 import { useEffect, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { KeyboardSensor, PointerSensor } from "@dnd-kit/react";
@@ -120,9 +122,9 @@ export default function TaskCardsPanel({ taskGroupId, columnName, token, active,
             canSort={active}
             onOpen={() => setSelectedTask(task)}
           />)}</div>}
-    {active && <button type="button" className="task-cards-add-button" aria-label="Adicionar task" title="Adicionar task" onClick={() => { resetForm(); setFormOpen(true); }}><Plus size={22} aria-hidden="true" /></button>}
+    {active && <button type="button" className="task-cards-add-button" aria-label="Adicionar task" title="Adicionar task" onClick={() => { resetForm(); setFormOpen(true); }}><Plus size={17} aria-hidden="true" /><span>Adicionar card</span></button>}
 
-    {selectedTask && <TaskDetailsModal
+    <Presence>{selectedTask && <TaskDetailsModal
       key={selectedTask.id}
       task={selectedTask}
       token={token}
@@ -131,7 +133,7 @@ export default function TaskCardsPanel({ taskGroupId, columnName, token, active,
       onClose={() => setSelectedTask(null)}
       onUpdated={handleTaskUpdated}
       onRemoved={handleTaskRemoved}
-    />}
+    />}</Presence>
 
     <Modal open={formOpen} onClose={() => { if (!saving) setFormOpen(false); }} title="Criar Task" className="workspace-form-dialog">
       <form className="task-form workspace-form-modal" onSubmit={event => void submitTask(event)}>
@@ -174,7 +176,9 @@ function SortableTaskCard({ task, index, canSort, onOpen }: {
   canSort: boolean;
   onOpen: () => void;
 }) {
+  const [transition] = useState(sortableTransition);
   const sortable = useSortable({
+    transition,
     id: `task:${task.id}`,
     index,
     type: "task",

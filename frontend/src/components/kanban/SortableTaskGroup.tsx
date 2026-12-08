@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { sortableTransition } from "../../utils/motion";
+import { useState, type ReactNode } from "react";
 import { KeyboardSensor, PointerSensor, useDroppable } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import type { TaskGroup } from "../../types/kanban";
@@ -17,7 +18,9 @@ const sortableSensors = [
 ];
 
 export default function SortableTaskGroup({ group, index, disabled, taskDropDisabled, children }: SortableTaskGroupProps) {
+  const [transition] = useState(sortableTransition);
   const sortable = useSortable({
+    transition,
     id: `column:${group.id}`,
     index,
     type: "column",

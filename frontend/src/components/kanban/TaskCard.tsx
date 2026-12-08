@@ -23,10 +23,11 @@ export default function TaskCard({ task, onOpen, sortableRef, canSort, isDraggin
     <header className="kanban-task-card__header">
       <h3 id={`task-${task.id}-title`}><button type="button" className="kanban-task-card__open" onClick={onOpen} aria-label={`Ver detalhes de ${task.title}`}>{task.title}</button></h3>
       <div className="kanban-task-card__header-actions">
-        {task.priority && <span className={`kanban-task-card__priority kanban-task-card__priority--${task.priority.toLowerCase()}`} title={`Prioridade ${priorityLabels[task.priority]}`}><Flag size={15} aria-hidden="true" /></span>}
+
         <IconButton icon={Info} label={`Ver detalhes de ${task.title}`} onClick={onOpen} />
       </div>
     </header>
     {task.description && <p className="kanban-task-card__description" data-dnd-block>{task.description}</p>}
+        {task.priority && <span className={`kanban-task-card__priority kanban-task-card__priority--${task.priority.toLowerCase()}`} title={`Prioridade ${priorityLabels[task.priority]}`}><Flag size={12} aria-hidden="true" />{priorityLabels[task.priority]}</span>}
   </article>;
 }

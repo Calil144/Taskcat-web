@@ -1,3 +1,4 @@
+import { motionDuration } from "../utils/motion";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ToastContext, type ToastApi, type ToastKind, type ToastMessage } from "./ToastContext";
 import ToastContainer from "../components/ui/ToastContainer";
@@ -9,12 +10,19 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 
   const dismiss = useCallback((id: number) => {
+    if (!itemsRef.current.some(item => item.id === id && !item.closing)) return;
     const timer = timers.current.get(id);
     if (timer) clearTimeout(timer);
     timers.current.delete(id);
-    const next = itemsRef.current.filter(item => item.id !== id);
+    const next = itemsRef.current.map(item => item.id === id ? { ...item, closing: true } : item);
     itemsRef.current = next;
     setItems(next);
+    timers.current.set(id, setTimeout(() => {
+      const remaining = itemsRef.current.filter(item => item.id !== id);
+      itemsRef.current = remaining;
+      setItems(remaining);
+      timers.current.delete(id);
+    }, motionDuration()));
   }, []);
 
   const push = useCallback((kind: ToastKind, message: string) => {

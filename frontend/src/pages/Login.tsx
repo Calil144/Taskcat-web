@@ -42,15 +42,15 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout variant="login" title="LOGIN">
+    <AuthLayout variant="login" title="Bem-vindo de volta">
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="auth-field">
           <label htmlFor="email">E-mail</label>
-          <input id="email" type="email" placeholder="E-mail" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          <input id="email" type="email" autoComplete="email" placeholder="E-mail" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </div>
         <div className="auth-field">
           <label htmlFor="password">Senha</label>
-          <input id="password" type="password" placeholder="Senha" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          <input id="password" type="password" autoComplete="current-password" placeholder="Senha" value={password} onChange={(event) => setPassword(event.target.value)} required />
         </div>
         {error && <p className="auth-message" role="alert">{error}</p>}
         <button className="auth-submit" type="submit" disabled={loading}>{loading ? "Entrando..." : "Entrar"}</button>

@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Archive, ArchiveRestore, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from "lucide-react";
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
 import ConfirmTaskGroupActionModal, { type TaskGroupAction } from "./ConfirmTaskGroupActionModal";
-import IconButton from "../ui/IconButton";
+import ActionMenu from "../ui/ActionMenu";
 import Modal from "../ui/Modal";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../hooks/useToast";
@@ -28,7 +28,6 @@ export default function TaskGroupsPanel({ boardId, canManage, members, refreshKe
   const [groups, setGroups] = useState<TaskGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [openMenuGroupId, setOpenMenuGroupId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [actionSaving, setActionSaving] = useState(false);
   const [columnForm, setColumnForm] = useState<{ group: TaskGroup | null } | null>(null);
@@ -66,24 +65,6 @@ export default function TaskGroupsPanel({ boardId, canManage, members, refreshKe
     return () => { cancelled = true; };
   }, [token, boardId, view, toast, refreshKey]);
 
-  useEffect(() => {
-    if (!openMenuGroupId) return;
-    const closeOnOutsidePointer = (event: PointerEvent) => {
-      if (event.target instanceof Element && !event.target.closest(".task-group-menu--open")) setOpenMenuGroupId(null);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      const trigger = document.querySelector<HTMLButtonElement>(".task-group-menu--open > .icon-button-wrap > button");
-      setOpenMenuGroupId(null);
-      trigger?.focus();
-    };
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePointer);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [openMenuGroupId]);
 
   function handleTabKeys(event: React.KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -262,19 +243,12 @@ export default function TaskGroupsPanel({ boardId, canManage, members, refreshKe
                 active={!group.isArchived}
                 members={members}
               />
-              {canManage && <div className={`task-group-menu${openMenuGroupId === group.id ? " task-group-menu--open" : ""}`} onBlur={event => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenMenuGroupId(null);
-              }}>
-                <IconButton icon={Ellipsis} label={`Ações da coluna ${group.name}`} tooltip={false} onClick={() => setOpenMenuGroupId(current => current === group.id ? null : group.id)} />
-                {openMenuGroupId === group.id && <div className="task-group-menu-dropdown" role="group" aria-label={`Ações da coluna ${group.name}`}>
-                  <div className="task-group-menu-item"><IconButton icon={Pencil} label={`Renomear ${group.name}`} text="Renomear" onClick={() => { setOpenMenuGroupId(null); openRenameColumn(group); }} /></div>
-                  {view === "active"
-                    ? <div className="task-group-menu-item"><IconButton icon={Archive} label={`Arquivar ${group.name}`} text="Arquivar" onClick={() => { setOpenMenuGroupId(null); setPendingAction({ action: "archive", group }); }} /></div>
-                    : <div className="task-group-menu-item"><IconButton icon={ArchiveRestore} label={`Desarquivar ${group.name}`} text="Desarquivar" onClick={() => { setOpenMenuGroupId(null); setPendingAction({ action: "restore", group }); }} /></div>}
-                  <div className="task-group-menu-item"><IconButton icon={Trash2} label={`Excluir ${group.name}`} text="Excluir" variant="destructive" onClick={() => { setOpenMenuGroupId(null); setPendingAction({ action: "delete", group }); }} /></div>
-                </div>}
-              </div>}
-              </SortableTaskGroup>)}{view === "active" && canManage && <li className="workspace-task-group-add"><button type="button" className="workspace-task-group-add-button" aria-label="Adicionar coluna" onClick={openCreateColumn}><Plus size={28} aria-hidden="true" /></button></li>}</ol>
+              {canManage && <ActionMenu label={`Ações da coluna ${group.name}`} className="task-group-menu" actions={[
+                { label: "Renomear", icon: Pencil, onSelect: () => openRenameColumn(group) },
+                view === "active" ? { label: "Arquivar", icon: Archive, onSelect: () => setPendingAction({ action: "archive", group }) } : { label: "Desarquivar", icon: ArchiveRestore, onSelect: () => setPendingAction({ action: "restore", group }) },
+                { label: "Excluir", icon: Trash2, destructive: true, onSelect: () => setPendingAction({ action: "delete", group }) },
+              ]} />}
+              </SortableTaskGroup>)}{view === "active" && canManage && <li className="workspace-task-group-add"><button type="button" className="workspace-task-group-add-button" aria-label="Adicionar coluna" onClick={openCreateColumn}><Plus size={20} aria-hidden="true" /><span>Adicionar coluna</span></button></li>}</ol>
             </DragDropProvider>}
     </div>
 
