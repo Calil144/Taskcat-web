@@ -64,11 +64,17 @@ export default function ArchivedItemsModal({ open, boardId, token, onClose, onRe
 
   return <Modal open={open} onClose={() => { if (!savingId) onClose(); }} title="Itens Arquivados" className="workspace-archived-dialog">
     <div className="workspace-archived-content">
-      <div className="workspace-archived-tabs" role="tablist" aria-label="Itens arquivados">
-        <button type="button" role="tab" aria-selected={tab === "groups"} className={tab === "groups" ? "active" : ""} onClick={() => setTab("groups")}>Colunas Arquivadas</button>
-        <button type="button" role="tab" aria-selected={tab === "tasks"} className={tab === "tasks" ? "active" : ""} onClick={() => setTab("tasks")}>Tasks Arquivadas</button>
+      <div className="workspace-archived-tabs" role="tablist" aria-label="Itens arquivados" onKeyDown={event => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === "Home" || event.key === "ArrowLeft" ? "groups" : "tasks";
+        setTab(next);
+        event.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
+      }}>
+        <button type="button" role="tab" id="archived-groups-tab" data-tab="groups" tabIndex={tab === "groups" ? 0 : -1} aria-controls="archived-panel" aria-selected={tab === "groups"} className={tab === "groups" ? "active" : ""} onClick={() => setTab("groups")}>Colunas Arquivadas</button>
+        <button type="button" role="tab" id="archived-tasks-tab" data-tab="tasks" tabIndex={tab === "tasks" ? 0 : -1} aria-controls="archived-panel" aria-selected={tab === "tasks"} className={tab === "tasks" ? "active" : ""} onClick={() => setTab("tasks")}>Tasks Arquivadas</button>
       </div>
-      {loading ? <p role="status">Carregando itens arquivados...</p> : error ? <p className="workspace-error" role="alert">{error}</p> : <>{partialError && <p role="status">Algumas tasks não puderam ser carregadas.</p>}{tab === "groups" ? groups.length ? <ul className="workspace-archived-list">{groups.map(group => <li key={group.id}><span>{group.name}</span><button className="workspace-archived-list-button" type="button" aria-label={`Restaurar coluna ${group.name}`} disabled={Boolean(savingId)} onClick={() => void restoreGroup(group)}><ArchiveRestore size={18} /></button></li>)}</ul> : <p>Nenhuma coluna arquivada.</p> : tasks.length ? <ul className="workspace-archived-list">{tasks.map(item => <li key={item.task.id}><span>{item.task.title}<small>{item.groupName}</small></span><button className="workspace-archived-list-button" type="button" aria-label={`Restaurar task ${item.task.title}`} disabled={Boolean(savingId)} onClick={() => void restoreArchivedTask(item)}><ArchiveRestore size={18} /></button></li>)}</ul> : <p>Nenhuma task arquivada.</p>}</>}
+      <div key={tab} className="tab-content" role="tabpanel" id="archived-panel" aria-labelledby={tab === "groups" ? "archived-groups-tab" : "archived-tasks-tab"}>{loading ? <p role="status">Carregando itens arquivados...</p> : error ? <p className="workspace-error" role="alert">{error}</p> : <>{partialError && <p role="status">Algumas tasks não puderam ser carregadas.</p>}{tab === "groups" ? groups.length ? <ul className="workspace-archived-list">{groups.map(group => <li key={group.id}><span>{group.name}</span><button className="workspace-archived-list-button" type="button" aria-label={`Restaurar coluna ${group.name}`} disabled={Boolean(savingId)} onClick={() => void restoreGroup(group)}><ArchiveRestore size={18} /></button></li>)}</ul> : <p>Nenhuma coluna arquivada.</p> : tasks.length ? <ul className="workspace-archived-list">{tasks.map(item => <li key={item.task.id}><span>{item.task.title}<small>{item.groupName}</small></span><button className="workspace-archived-list-button" type="button" aria-label={`Restaurar task ${item.task.title}`} disabled={Boolean(savingId)} onClick={() => void restoreArchivedTask(item)}><ArchiveRestore size={18} /></button></li>)}</ul> : <p>Nenhuma task arquivada.</p>}</>}</div>
       <img className="workspace-modal-cat" src={modalCat} alt="" aria-hidden="true" />
     </div>
   </Modal>;

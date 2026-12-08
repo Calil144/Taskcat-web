@@ -42,8 +42,8 @@ function drawWheel(canvas: HTMLCanvasElement, value: number) {
 
 export default function BoardColorPicker({ board, token, onClose, onSaved }: { board: Board; token: string; onClose: () => void; onSaved: (color: string) => void }) {
   const toast = useToast();
-  const [color, setColor] = useState(board.colorHex || "#ebecf0");
-  const [brightness, setBrightness] = useState(hexToHsv(board.colorHex || "#ebecf0")?.[2] ?? 1);
+  const [color, setColor] = useState(() => board.colorHex || getComputedStyle(document.documentElement).getPropertyValue("--color-board-default").trim());
+  const [brightness, setBrightness] = useState(() => hexToHsv(color)?.[2] ?? 1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);

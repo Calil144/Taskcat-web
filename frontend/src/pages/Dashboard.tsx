@@ -1,3 +1,7 @@
+import { Link } from "react-router-dom";
+import { Archive, FolderKanban, Layers, Plus } from "lucide-react";
+import StatePanel, { LoadingState } from "../components/ui/StatePanel";
+import { projectColorStyle } from "../utils/projectColor";
 import { useEffect, useState } from "react";
 import type { Project, ArchivedProject } from "../types/project";
 import { getProjects, getArchivedProjects } from "../services/projectService";
@@ -50,12 +54,12 @@ export default function Dashboard() {
   }
 
   return <div className="dashboard">
-    <h1>Dashboard</h1>
-    <p className="dashboard-subtitle">Visão geral dos seus projetos</p>
+    <div className="dashboard-heading"><div><h1>Dashboard</h1><p className="dashboard-subtitle">Visão geral dos seus projetos</p></div><Link className="primary-button" to="/projetos"><Plus size={18} aria-hidden="true" />Gerenciar projetos</Link></div>
+    <section className="dashboard-welcome"><div><h2>Olá, {session?.username ?? "bem-vindo"}!</h2><p>Suas ideias merecem um lugar para crescer.<br />Vamos dar o próximo passo?</p></div><img className="dashboard-cat" src={dashboardCat} alt="" aria-hidden="true" /></section>
     <section className="dashboard-summary">
-      <div className="summary-card"><h3>Total de projetos</h3><p>{loading || error ? "-" : totalCount}</p></div>
-      <div className="summary-card"><h3>Projetos ativos</h3><p>{loading || error ? "-" : activeCount}</p></div>
-      <div className="summary-card"><h3>Projetos arquivados</h3><p>{loading || error ? "-" : archivedCount}</p></div>
+      <div className="summary-card"><span className="summary-icon"><Layers size={20} aria-hidden="true" /></span><h3>Total de projetos</h3><p>{loading || error ? "-" : totalCount}</p></div>
+      <div className="summary-card"><span className="summary-icon"><FolderKanban size={20} aria-hidden="true" /></span><h3>Projetos ativos</h3><p>{loading || error ? "-" : activeCount}</p></div>
+      <div className="summary-card"><span className="summary-icon"><Archive size={20} aria-hidden="true" /></span><h3>Projetos arquivados</h3><p>{loading || error ? "-" : archivedCount}</p></div>
     </section>
     <section className="projects-section">
       <h2>Meus Projetos</h2>
@@ -65,14 +69,13 @@ export default function Dashboard() {
       </div>
       {error && <p className="dashboard-error" role="alert">{error}</p>}
       <div className="projects-panel-wrap">
-      <img className="dashboard-cat" src={dashboardCat} alt="" aria-hidden="true" />
-      <div id="dashboard-project-panel" className="projects-list" role="tabpanel" aria-labelledby={activeTab === "active" ? "active-projects-tab" : "archived-projects-tab"}>
-        {loading ? <p>Carregando projetos...</p> : error ? null : visibleProjects.length === 0 ? (
-          <p>{activeTab === "active" ? "Você ainda não possui projetos ativos." : "Você não possui projetos arquivados."}</p>
-        ) : visibleProjects.map(project => <div className="project-card" key={project.id} style={{ backgroundColor: projectColors[project.id] ?? "#ebecf0" }}>
+      <div key={activeTab} id="dashboard-project-panel" className="projects-list tab-content" role="tabpanel" aria-labelledby={activeTab === "active" ? "active-projects-tab" : "archived-projects-tab"}>
+        {loading ? <LoadingState /> : error ? null : visibleProjects.length === 0 ? (
+          <StatePanel>{activeTab === "active" ? "Você ainda não possui projetos ativos. Acesse Projetos para começar." : "Você não possui projetos arquivados."}</StatePanel>
+        ) : visibleProjects.map(project => <Link className="project-card" key={project.id} style={projectColorStyle(projectColors[project.id])} to={activeTab === "active" ? `/projetos/${project.id}` : "/projetos"}>
           <h3>{project.name}</h3>
           <p>{activeTab === "active" ? "Criado em: " : "Arquivado em: "}{new Date(activeTab === "active" ? (project as Project).createdAt : (project as ArchivedProject).archivedAt).toLocaleDateString("pt-BR")}</p>
-        </div>)}
+        </Link>)}
       </div>
       </div>
     </section>

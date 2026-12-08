@@ -1,10 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/src/assets/logo/logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Taskcat</title>
+    <meta name="theme-color" content="#10245f" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Amiko:wght@400;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem('taskcat-theme'); } catch { /* Storage may be disabled. */ }
+        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark'
+          ? saved : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      })();
+    </script>
+    <title>TaskCat · Seu espaço de projetos</title>
   </head>
   <body>
     <div id="root"></div>
