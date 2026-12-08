@@ -107,6 +107,13 @@
 .workspace-member-avatar { width: 40px; height: 40px; background: #b8c8ff; color: #10245f; font-size: 16px; }
 .workspace-member-list li > div { display: grid; gap: 2px; }
 .workspace-member-list small, .workspace-archived-list small { color: #727272; font-size: 12px; }
+.workspace-member-list li { align-items: flex-start; }
+.workspace-member-details { min-width: 0; flex: 1; }
+.workspace-member-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.workspace-member-actions select { min-height: 32px; border: 1px solid #cbd5e1; border-radius: 5px; padding: 4px 7px; background: white; color: #1e293b; font: inherit; font-size: 12px; }
+.workspace-member-actions button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 5px; border: 1px solid #cbd5e1; border-radius: 5px; padding: 4px 8px; background: white; color: #10245f; font: inherit; font-size: 12px; cursor: pointer; }
+.workspace-member-actions button:disabled { opacity: .6; cursor: wait; }
+.workspace-member-actions .workspace-member-remove-confirm { border-color: #fecaca; color: #991b1b; }
 .modal-dialog button.workspace-add-member-button:not(.modal-close) { position: absolute; right: 0; bottom: 0; display: grid; width: 40px; min-width: 40px; height: 40px; min-height: 40px; place-items: center; border: 0; border-radius: 50%; padding: 0; background: #10245f; box-shadow: none; color: #fff; cursor: pointer; }
 .modal-dialog button.workspace-add-member-button:not(.modal-close):hover { background: #223d83; }
 .modal-dialog button.workspace-add-member-button:not(.modal-close):focus-visible { outline: 3px solid #7185ba; outline-offset: 2px; }
