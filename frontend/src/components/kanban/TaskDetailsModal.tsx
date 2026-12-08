@@ -6,6 +6,7 @@ import type { ProjectMember } from "../../types/project";
 import type { TaskPriority, TaskRecord } from "../../types/task";
 import Modal from "../ui/Modal";
 import ConfirmActionModal, { type ConfirmAction } from "../projects/ConfirmActionModal";
+import TaskChecklist from "./TaskChecklist";
 import "./TaskDetailsModal.css";
 
 interface TaskDetailsModalProps {
@@ -145,6 +146,7 @@ export default function TaskDetailsModal({ task, token, members, columnName, onC
         <div><dt>Coluna</dt><dd>{columnName}</dd></div>
         <div><dt>Situação</dt><dd>{task.isArchived ? "Arquivada" : "Ativa"}</dd></div>
       </dl>
+      <TaskChecklist taskId={task.id} token={token} />
       <div className="task-details-actions">
         <button type="button" className="task-details-archive" onClick={() => setPendingAction("archive")}><Archive size={16} aria-hidden="true" />Arquivar task</button>
         <button type="button" className="task-details-delete" onClick={() => setPendingAction("delete")}><Trash2 size={16} aria-hidden="true" />Excluir task</button>

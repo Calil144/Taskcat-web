@@ -122,3 +122,28 @@ export function addProjectMember(
     "Não foi possível adicionar o membro.",
   );
 }
+
+export function updateProjectMemberRole(
+  token: string,
+  projectId: string,
+  userId: string,
+  role: Exclude<ProjectMember["role"], "OWNER">,
+): Promise<void> {
+  return requestApi<void>(
+    `${PROJECTS_URL}/${projectId}/members/${userId}`,
+    {
+      method: "PATCH",
+      headers: authorizationHeaders(token, true),
+      body: JSON.stringify({ role }),
+    },
+    "Não foi possível alterar o papel do membro.",
+  );
+}
+
+export function removeProjectMember(token: string, projectId: string, userId: string): Promise<void> {
+  return requestApi<void>(
+    `${PROJECTS_URL}/${projectId}/members/${userId}`,
+    { method: "DELETE", headers: authorizationHeaders(token) },
+    "Não foi possível remover o membro do projeto.",
+  );
+}

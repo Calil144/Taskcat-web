@@ -6,10 +6,13 @@ Este roteiro valida as fronteiras entre páginas, serviços HTTP e backend. Os s
 
 1. Inicie o backend em `http://localhost:8080` e o frontend com `npm run dev`.
 2. Deixe `VITE_API_MOCKS=false` (ou remova a variável) e reinicie o Vite.
-3. Cadastre um usuário de teste e confira no banco/API se o registro foi criado.
-4. Entre com esse usuário. Confira se a sessão recebida permite abrir as páginas protegidas e se a listagem do dashboard carrega.
-5. Faça uma chamada autenticada de leitura de projetos e confira o resultado em `/api/v1/projects?page=0&size=100`.
-6. Encerre ou desconecte o backend e repita uma chamada. O frontend deve exibir a mensagem de conexão, sem apresentar dados simulados.
+3. Cadastre dois usuários de teste e guarde os UUIDs retornados. Entre com o primeiro e confira o dashboard e as páginas protegidas.
+4. Crie um projeto. Confirme que o projeto e o quadro principal aparecem na listagem e após recarregar a página.
+5. Na área de membros, adicione o segundo usuário pelo UUID. Altere seu papel, remova-o e adicione-o novamente para conferir os três endpoints. Valide também as permissões para OWNER/ADMIN e a validação de UUID.
+6. Crie uma coluna e um card, atribua o segundo membro como responsável e recarregue a página para conferir a persistência.
+7. Abra os detalhes do card. Adicione um item ao checklist, edite o texto, marque/desmarque como concluído e remova-o. Recarregue os detalhes e confirme os dados persistidos.
+8. Arraste cards para outra coluna e reordene-os. Recarregue o quadro e confira as posições persistidas pela API.
+9. Confira estados vazios em projeto sem colunas/cards e em card sem itens de checklist. Encerre o backend e repita uma leitura: o frontend deve exibir erro de conexão, sem apresentar dados simulados.
 
 ## Mock de desenvolvimento
 
@@ -19,6 +22,8 @@ Este roteiro valida as fronteiras entre páginas, serviços HTTP e backend. Os s
 4. Teste credenciais incorretas. O mock deve responder como erro `401`, sem iniciar uma sessão.
 5. Confirme que o cadastro, a listagem, os detalhes e os membros usam os mesmos serviços do modo real.
 6. Defina `VITE_API_MOCKS=false` depois do teste para voltar a usar apenas o backend.
+
+O modo mock não implementa os fluxos de quadros, colunas, cards, movimentações ou checklists. Para validar essas operações, use o backend disponível e `VITE_API_MOCKS=false`.
 
 ## Diagnóstico
 
