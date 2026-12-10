@@ -11,7 +11,6 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
-  const [createdUserId, setCreatedUserId] = useState("");
   const toast = useToast();
   const [loading, setLoading] = useState(false);
 
@@ -48,13 +47,12 @@ export default function Register() {
 
     try {
       setLoading(true);
-      const createdUser = await createUser({
+      await createUser({
         username,
         email,
         password,
       });
 
-      setCreatedUserId(createdUser?.id ?? "");
       toast.success("Usuário cadastrado com sucesso!");
     } catch (error) {
       console.error(error);
@@ -83,7 +81,6 @@ export default function Register() {
           <input id="confirm-password" type="password" autoComplete="new-password" placeholder="Confirmar senha" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
         </div>
         {error && <p className="auth-message" role="alert">{error}</p>}
-        {createdUserId && <p className="auth-message" role="status">Seu UUID é <code>{createdUserId}</code>. Compartilhe esse código para que possam adicionar você a um projeto.</p>}
         <button className="auth-submit" type="submit" disabled={loading}>{loading ? "Criando conta..." : "Criar conta"}</button>
         <p className="auth-switch">Já tem uma conta? <Link to="/login">Entrar</Link></p>
       </form>

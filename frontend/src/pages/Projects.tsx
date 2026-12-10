@@ -66,8 +66,6 @@ export default function Projects() {
       } else {
         setActiveTab("active");
         const id = await createProject(token, name);
-        const created: Project = { id, name, ownerId: session?.id ?? "", createdAt: new Date().toISOString() };
-        setSelected(created);
         try {
           await createProjectBoard(token, id, "Quadro principal");
           toast.success("Projeto e quadro principal criados com sucesso. Você foi definido como OWNER.");

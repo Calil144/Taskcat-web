@@ -65,6 +65,17 @@
 .workspace-member-actions select { max-width: 100%; font-size: var(--text-xs); }
 .workspace-member-actions .workspace-member-remove-confirm { background: var(--color-error-surface); color: var(--color-error); }
 .workspace-add-member-button { position: absolute; right: 0; bottom: 0; }
+.member-search-results { display: grid; gap: var(--space-2); }
+.member-search-results p { margin: 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
+.member-search-list { display: grid; max-height: 220px; gap: var(--space-2); overflow: auto; margin: 0; padding: 0; list-style: none; }
+.member-search-list button { display: grid; width: 100%; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); background: var(--color-surface); color: var(--color-text); text-align: left; transition: background var(--motion-fast), border-color var(--motion-fast); }
+.member-search-list button:hover { border-color: var(--color-border-strong); background: var(--color-surface-hover); }
+.member-search-list button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.member-search-avatar { display: grid; width: 40px; height: 40px; place-items: center; border-radius: var(--radius-md); background: var(--color-avatar); color: var(--color-avatar-text); font-size: var(--text-md); font-weight: var(--weight-bold); }
+.member-search-details { display: grid; min-width: 0; gap: 2px; }
+.member-search-details strong { overflow: hidden; font-size: var(--text-sm); font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+.member-search-list small { overflow: hidden; color: var(--color-text-secondary); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.member-search-selected { color: var(--color-text); }
 .workspace-archived-tabs { margin-bottom: var(--space-5); }
 .workspace-archived-list li { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); background: var(--color-surface); }
 .workspace-archived-list li > span { display: grid; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
