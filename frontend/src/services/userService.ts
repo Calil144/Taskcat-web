@@ -1,5 +1,19 @@
 import { requestApi } from "./apiClient";
 
+export interface UserSearchResult {
+  id: string;
+  username: string;
+  email: string;
+}
+
+export function searchUsers(query: string, accessToken: string): Promise<UserSearchResult[]> {
+  return requestApi<UserSearchResult[]>(
+    `/api/v1/users/search?q=${encodeURIComponent(query.trim())}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+    "Não foi possível pesquisar usuários.",
+  );
+}
+
 interface CreateUserRequest {
   username: string;
   email: string;

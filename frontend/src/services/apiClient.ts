@@ -28,7 +28,9 @@ function errorMessageFromBody(body: unknown, fallback: string): string {
     error?: unknown;
   };
   const message = details.message ?? details.detail ?? details.error;
-  return typeof message === "string" && message.trim() ? message : fallback;
+  return typeof message === "string" && message.trim()
+    ? message.replace(/\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/gi, "[identificador oculto]")
+    : fallback;
 }
 
 async function parseBody(response: Response): Promise<unknown> {

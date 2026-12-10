@@ -66,6 +66,14 @@ export default function ProjectMembersModal({ open, projectId, token, members, l
         {canManage && <button type="button" className="workspace-add-member-button" aria-label="Adicionar membro" title="Adicionar membro" onClick={() => setAddOpen(true)}><UserPlus size={20} /></button>}
       </div>
     </Modal>
-    <AddProjectMemberModal open={addOpen} projectId={projectId} token={token} saving={saving} onSavingChange={setSaving} onClose={() => setAddOpen(false)} onAdded={onReload} />
+    <AddProjectMemberModal
+      open={addOpen}
+      projectId={projectId}
+      token={token}
+      existingUserIds={members.map(member => member.userId)}
+      onSavingChange={setSaving}
+      onClose={() => setAddOpen(false)}
+      onAdded={onReload}
+    />
   </>;
 }

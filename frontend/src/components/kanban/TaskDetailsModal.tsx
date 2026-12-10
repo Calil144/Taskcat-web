@@ -125,7 +125,7 @@ export default function TaskDetailsModal({ task, token, members, columnName, onC
         <label htmlFor={`${id}-assignee`}>Responsável</label>
         <select id={`${id}-assignee`} value={assigneeId} onChange={event => setAssigneeId(event.target.value)}>
           <option value="">Sem responsável</option>
-          {assigneeId && !members.some(member => member.userId === assigneeId) && <option value={assigneeId}>Responsável atual ({assigneeId})</option>}
+          {assigneeId && !members.some(member => member.userId === assigneeId) && <option value={assigneeId}>Responsável atual (fora dos membros)</option>}
           {members.map(member => <option key={member.userId} value={member.userId}>{member.username} ({member.email})</option>)}
         </select>
 
@@ -141,7 +141,7 @@ export default function TaskDetailsModal({ task, token, members, columnName, onC
         <div><dt>Título</dt><dd>{task.title}</dd></div>
         <div><dt>Descrição</dt><dd>{task.description || "Sem descrição"}</dd></div>
         <div><dt>Prioridade</dt><dd>{task.priority ? priorityLabels[task.priority] : "Sem prioridade"}</dd></div>
-        <div><dt>Responsável</dt><dd>{assignee ? `${assignee.username} (${assignee.email})` : task.assigneeId || "Sem responsável"}</dd></div>
+        <div><dt>Responsável</dt><dd>{assignee ? `${assignee.username} (${assignee.email})` : task.assigneeId ? "Usuário não encontrado" : "Sem responsável"}</dd></div>
         <div><dt>Prazo</dt><dd>{formatDueDate(task.dueDate)}</dd></div>
         <div><dt>Coluna</dt><dd>{columnName}</dd></div>
         <div><dt>Situação</dt><dd>{task.isArchived ? "Arquivada" : "Ativa"}</dd></div>
